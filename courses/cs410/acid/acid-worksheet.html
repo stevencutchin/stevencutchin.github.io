@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worksheet — ACID Transactions and SQL Isolation · CS 410/510</title>
+<style>
+:root{
+  --blue:#0033A0; --blue-ink:#00246B; --brown:#7A2708;
+  --ink:#14181F; --muted:#4A5160; --line:#C9D2E0;
+  --bg:#ffffff; --surface:#F4F6FB; --tint:#EAF0FB;
+  --serif:"Charter","Bitstream Charter","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--sans);
+  font-size:16.5px;line-height:1.55}
+.skip{position:absolute;left:-999px;top:auto}
+.skip:focus{left:12px;top:12px;z-index:30;background:#fff;color:var(--blue-ink);
+  padding:8px 14px;border:2px solid var(--blue);border-radius:6px}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px 56px;background:var(--bg)}
+header.sheet{border-top:6px solid var(--blue);padding:16px 0 14px;margin-bottom:6px}
+header.sheet .course{font-weight:700;color:var(--blue-ink);font-size:.95rem}
+header.sheet h1{font-family:var(--serif);font-size:1.9rem;line-height:1.14;
+  margin:6px 0 8px;color:var(--ink)}
+header.sheet .meta{color:var(--muted);font-size:.9rem;margin:0}
+.unit-tag{display:inline-block;font-size:.76rem;font-weight:700;color:var(--blue-ink);
+  background:var(--tint);border:1px solid var(--blue);border-radius:5px;padding:1px 8px}
+.namebar{display:flex;gap:26px;flex-wrap:wrap;border:1px solid var(--line);
+  border-radius:8px;padding:11px 14px;margin:14px 0 22px;background:var(--surface)}
+.namebar span{font-size:.9rem;color:var(--muted)}
+.namebar b{color:var(--blue-ink)}
+.rule{border-bottom:1px solid var(--line);display:inline-block;min-width:11em}
+h2.part{font-family:var(--serif);font-size:1.3rem;color:var(--blue-ink);
+  margin:30px 0 4px;padding-top:12px;border-top:2px solid var(--blue)}
+h2.part .pts{float:right;font-family:var(--sans);font-size:.8rem;font-weight:600;
+  color:var(--muted);padding-top:9px}
+h3.q{font-family:var(--sans);font-size:1rem;color:var(--ink);margin:18px 0 6px}
+h3.q .qn{color:var(--blue);font-weight:700}
+p{margin:0 0 10px;max-width:72ch}
+.lead{color:var(--muted)}
+ul,ol{margin:0 0 10px;padding-left:1.3rem}
+li{margin:6px 0}
+code{font-family:var(--mono);font-size:.92em}
+.rel{font-family:var(--mono);font-size:.86rem;line-height:1.7;
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);
+  border-radius:8px;padding:11px 14px;margin:10px 0;white-space:pre-wrap;overflow-x:auto}
+.rel .k{color:var(--brown);font-weight:700}
+.rel .r{color:var(--blue-ink);font-weight:700}
+.code{font-family:var(--mono);font-size:.84rem;line-height:1.6;background:var(--surface);
+  border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;
+  padding:10px 13px;margin:9px 0;white-space:pre-wrap;overflow-x:auto}
+.code .cm{color:var(--muted)}
+.code .kw{color:var(--brown);font-weight:700}
+.note{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);
+  border-radius:9px;padding:11px 15px;margin:14px 0}
+.note.flag{border-left-color:var(--brown)}
+.note h4{margin:0 0 4px;font-family:var(--sans);font-size:.95rem;color:var(--blue-ink)}
+.note.flag h4{color:var(--brown)}
+.note p:last-child{margin-bottom:0}
+/* ---- writable answer space ---- */
+.ans{border:1px solid var(--line);border-radius:8px;background:
+  repeating-linear-gradient(to bottom,#fff 0,#fff 27px,var(--line) 27px,var(--line) 28px);
+  margin:8px 0 16px}
+.ans.l1{height:28px}.ans.l2{height:56px}.ans.l3{height:84px}
+.ans.l4{height:112px}.ans.l6{height:168px}.ans.l8{height:224px}
+.ansbox{border:1px solid var(--line);border-radius:8px;background:#fff;
+  min-height:92px;margin:8px 0 16px}
+.ansbox.tall{min-height:150px}
+.blank{display:inline-block;border-bottom:1px solid var(--blue-ink);min-width:9em;
+  margin:0 .2em}
+.blank.wide{min-width:16em}
+.blank.narrow{min-width:4.5em}
+/* ---- tables ---- */
+table{border-collapse:collapse;width:100%;font-size:.88rem;margin:10px 0 16px}
+table caption{text-align:left;color:var(--muted);font-size:.84rem;padding-bottom:6px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+thead th{background:var(--blue);color:#fff;font-weight:600}
+td.mono,th.mono{font-family:var(--mono);font-size:.84rem}
+td.who{font-weight:700;width:3.2em;white-space:nowrap}
+td.who.a{color:var(--blue-ink);background:var(--tint)}
+td.who.b{color:var(--brown);background:#FBF0EC}
+td.fill{background:#fff;min-width:7em}
+.keycol{background:var(--tint);font-weight:700;color:var(--blue-ink)}
+.grad{display:inline-block;font-size:.74rem;font-weight:700;color:#fff;background:var(--blue);
+  border-radius:4px;padding:1px 7px;vertical-align:2px;margin-left:6px;letter-spacing:.04em}
+.sched-pair{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);
+  border-radius:8px;overflow:hidden;margin:10px 0 4px}
+.sched-pair > div{padding:0}
+.sched-pair h5{margin:0;font-size:.85rem;color:#fff;background:var(--blue);padding:5px 11px;
+  font-weight:600}
+.sched-pair h5.b{background:var(--brown)}
+.sched-pair ol{margin:0;padding:9px 11px 9px 30px;font-family:var(--mono);font-size:.8rem;
+  line-height:1.6}
+.sched-pair > div + div{border-left:1px solid var(--line)}
+footer.sheet{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:.84rem}
+@media (max-width:700px){
+  body{font-size:15.5px}
+  .sched-pair{grid-template-columns:1fr}
+  .sched-pair > div + div{border-left:none;border-top:1px solid var(--line)}
+}
+@media (prefers-contrast:more){
+  :root{--muted:#242830;--line:#3d4450}
+  .note,.rel,.code,table th,table td,.ans,.ansbox{border-color:#000}
+}
+@page{size:portrait;margin:17mm 16mm}
+@media print{
+  body{background:#fff;font-size:10.5pt}
+  .skip{display:none}
+  .wrap{max-width:none;padding:0}
+  h2.part{break-before:page;break-after:avoid}
+  h2.part:first-of-type{break-before:auto}
+  h3.q{break-after:avoid}
+  .note,.code,.rel,table,.sched-pair,.ans,.ansbox{break-inside:avoid}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#p1">Skip to Part 1</a>
+<div class="wrap">
+
+<header class="sheet">
+  <span class="unit-tag">Unit 8 · Transactions</span>
+  <span class="course">CS 410/510 Databases · Fall 2026 · Boise State University</span>
+  <h1>Worksheet — ACID Transactions<br>and SQL Isolation</h1>
+  <p class="meta">In-class practice, not collected. Parts 1&ndash;5 are for everyone;
+  Part 6 is the CS&nbsp;510 addendum. Elmasri &amp; Navathe, Ch. 20 &amp; 21.
+  Work in pairs and say your reasoning out loud &mdash; most of the mistakes here
+  are invisible until somebody describes the interleaving in words.</p>
+</header>
+
+<div class="namebar">
+  <span>Name <b class="rule">&nbsp;</b></span>
+  <span>Partner <b class="rule">&nbsp;</b></span>
+  <span>Date <b class="rule" style="min-width:7em">&nbsp;</b></span>
+</div>
+
+<p>Every question uses the UNIVERSITY schema, with a seat counter on
+<code>COURSE</code>:</p>
+
+<div class="rel"><span class="r">COURSE</span>(<span class="k">CourseID</span>, Title, Capacity, Enrolled)
+<span class="r">STUDENT</span>(<span class="k">StudentID</span>, Name, Credits)
+<span class="r">ENROLLED_IN</span>(<span class="k">StudentID</span>, <span class="k">CourseID</span>, Grade)</div>
+
+<table>
+  <caption>Starting state for every question unless the question says otherwise.</caption>
+  <thead><tr>
+    <th scope="col" class="mono">CourseID</th><th scope="col" class="mono">Title</th>
+    <th scope="col" class="mono">Capacity</th><th scope="col" class="mono">Enrolled</th>
+  </tr></thead>
+  <tbody>
+    <tr><td class="mono keycol">CS410</td><td class="mono">Databases</td><td class="mono">30</td><td class="mono">29</td></tr>
+    <tr><td class="mono keycol">CS452</td><td class="mono">Graphics</td><td class="mono">25</td><td class="mono">12</td></tr>
+  </tbody>
+</table>
+
+<p class="lead">Assume MySQL/InnoDB, <code>autocommit = 0</code>, and no
+<code>CHECK</code> constraint on <code>Enrolled</code> unless a question adds
+one.</p>
+
+
+<!-- =============== PART 1 =============== -->
+<h2 class="part" id="p1">Part 1 &middot; Name the anomaly <span class="pts">5 items</span></h2>
+<p>For each schedule, name the anomaly in A's view of the world &mdash;
+<em>dirty read</em>, <em>non-repeatable read</em>, <em>phantom read</em>,
+<em>lost update</em>, or <em>none</em> &mdash; and give the <strong>weakest</strong>
+isolation level (or other mechanism) that would prevent it. Time runs downward.</p>
+
+<h3 class="q"><span class="qn">1.1</span></h3>
+<div class="sched-pair">
+  <div><h5>Session A</h5><ol>
+    <li>START TRANSACTION;</li>
+    <li>SELECT Enrolled FROM COURSE<br>&nbsp;WHERE CourseID='CS410'; &rarr; 30</li>
+    <li>&nbsp;</li>
+    <li>COMMIT;</li>
+  </ol></div>
+  <div><h5 class="b">Session B</h5><ol>
+    <li>START TRANSACTION;<br>UPDATE COURSE SET Enrolled=30<br>&nbsp;WHERE CourseID='CS410';</li>
+    <li>&nbsp;</li>
+    <li>ROLLBACK;</li>
+    <li>&nbsp;</li>
+  </ol></div>
+</div>
+<p>Anomaly: <span class="blank wide">&nbsp;</span> Prevented by:
+<span class="blank wide">&nbsp;</span></p>
+
+<h3 class="q"><span class="qn">1.2</span></h3>
+<div class="sched-pair">
+  <div><h5>Session A</h5><ol>
+    <li>START TRANSACTION;</li>
+    <li>SELECT COUNT(*) FROM ENROLLED_IN<br>&nbsp;WHERE CourseID='CS410'; &rarr; 29</li>
+    <li>&nbsp;</li>
+    <li>SELECT COUNT(*) FROM ENROLLED_IN<br>&nbsp;WHERE CourseID='CS410'; &rarr; 30</li>
+  </ol></div>
+  <div><h5 class="b">Session B</h5><ol>
+    <li>&nbsp;</li>
+    <li>&nbsp;</li>
+    <li>START TRANSACTION;<br>INSERT INTO ENROLLED_IN<br>&nbsp;VALUES('S1009','CS410',NULL);<br>COMMIT;</li>
+    <li>&nbsp;</li>
+  </ol></div>
+</div>
+<p>Anomaly: <span class="blank wide">&nbsp;</span> Prevented by:
+<span class="blank wide">&nbsp;</span></p>
+
+<h3 class="q"><span class="qn">1.3</span></h3>
+<div class="sched-pair">
+  <div><h5>Session A</h5><ol>
+    <li>START TRANSACTION;</li>
+    <li>SELECT Credits FROM STUDENT<br>&nbsp;WHERE StudentID='S1001'; &rarr; 12</li>
+    <li>&nbsp;</li>
+    <li>SELECT Credits FROM STUDENT<br>&nbsp;WHERE StudentID='S1001'; &rarr; 15</li>
+  </ol></div>
+  <div><h5 class="b">Session B</h5><ol>
+    <li>&nbsp;</li>
+    <li>&nbsp;</li>
+    <li>START TRANSACTION;<br>UPDATE STUDENT SET Credits=15<br>&nbsp;WHERE StudentID='S1001';<br>COMMIT;</li>
+    <li>&nbsp;</li>
+  </ol></div>
+</div>
+<p>Anomaly: <span class="blank wide">&nbsp;</span> Prevented by:
+<span class="blank wide">&nbsp;</span></p>
+
+<h3 class="q"><span class="qn">1.4</span></h3>
+<div class="sched-pair">
+  <div><h5>Session A</h5><ol>
+    <li>START TRANSACTION;<br>SELECT Credits FROM STUDENT<br>&nbsp;WHERE StudentID='S1001'; &rarr; 12</li>
+    <li>&nbsp;</li>
+    <li>UPDATE STUDENT SET Credits=15<br>&nbsp;WHERE StudentID='S1001';<br>COMMIT;</li>
+    <li>&nbsp;</li>
+  </ol></div>
+  <div><h5 class="b">Session B</h5><ol>
+    <li>&nbsp;</li>
+    <li>START TRANSACTION;<br>SELECT Credits FROM STUDENT<br>&nbsp;WHERE StudentID='S1001'; &rarr; 12</li>
+    <li>&nbsp;</li>
+    <li>UPDATE STUDENT SET Credits=15<br>&nbsp;WHERE StudentID='S1001';<br>COMMIT;</li>
+  </ol></div>
+</div>
+<p>Anomaly: <span class="blank wide">&nbsp;</span> Prevented by:
+<span class="blank wide">&nbsp;</span></p>
+<p>Both transactions are adding a 3-credit course, so each computes
+<code>12 + 3 = 15</code> from what it read. What is the final value of
+<code>Credits</code>, what would it have been had the two transactions run one
+after the other, and which transaction's work is missing from the result?</p>
+<div class="ans l3"></div>
+
+<h3 class="q"><span class="qn">1.5</span></h3>
+<div class="sched-pair">
+  <div><h5>Session A</h5><ol>
+    <li>SET TRANSACTION ISOLATION LEVEL<br>&nbsp;REPEATABLE READ;<br>START TRANSACTION;</li>
+    <li>SELECT Enrolled FROM COURSE<br>&nbsp;WHERE CourseID='CS410'; &rarr; 29</li>
+    <li>&nbsp;</li>
+    <li>SELECT Enrolled FROM COURSE<br>&nbsp;WHERE CourseID='CS410'; &rarr; ?</li>
+  </ol></div>
+  <div><h5 class="b">Session B</h5><ol>
+    <li>&nbsp;</li>
+    <li>&nbsp;</li>
+    <li>START TRANSACTION;<br>UPDATE COURSE SET Enrolled=30<br>&nbsp;WHERE CourseID='CS410';<br>COMMIT;</li>
+    <li>&nbsp;</li>
+  </ol></div>
+</div>
+<p>What does A's second <code>SELECT</code> return, <span class="blank narrow">&nbsp;</span>
+and is that an anomaly? Explain in one sentence what A now believes that is no
+longer true.</p>
+<div class="ans l2"></div>
+
+
+<!-- =============== PART 2 =============== -->
+<h2 class="part">Part 2 &middot; Choose the level <span class="pts">4 items</span></h2>
+<p>For each workload, name the isolation level you would set and give the single
+most important reason. There is a defensible answer at more than one level for
+some of these &mdash; the reason is what matters.</p>
+
+<h3 class="q"><span class="qn">2.1</span> A dashboard that shows the approximate
+number of enrollments across the whole university, refreshed every ten seconds.
+Nobody makes a decision from it.</h3>
+<p>Level: <span class="blank wide">&nbsp;</span></p>
+<div class="ans l2"></div>
+
+<h3 class="q"><span class="qn">2.2</span> An end-of-term job that reads every
+<code>ENROLLED_IN</code> row for a department and writes one summary row per
+course. It must not see a department that is half-updated.</h3>
+<p>Level: <span class="blank wide">&nbsp;</span></p>
+<div class="ans l2"></div>
+
+<h3 class="q"><span class="qn">2.3</span> Registration: check that a seat is free,
+then take it. Thousands of students, same few popular courses, same five minutes.</h3>
+<p>Level: <span class="blank wide">&nbsp;</span></p>
+<div class="ans l3"></div>
+
+<h3 class="q"><span class="qn">2.4</span> A report that must be able to say
+&ldquo;as of a single consistent instant&rdquo; across six tables, and takes four
+minutes to run.</h3>
+<p>Level: <span class="blank wide">&nbsp;</span></p>
+<div class="ans l2"></div>
+
+
+<!-- =============== PART 3 =============== -->
+<h2 class="part">Part 3 &middot; Repair the transaction <span class="pts">3 items</span></h2>
+
+<h3 class="q"><span class="qn">3.1</span> This code oversells courses under
+concurrency. Rewrite it so that it cannot, <em>without</em> changing the isolation
+level and <em>without</em> using <code>FOR UPDATE</code>.</h3>
+<div class="code"><span class="kw">START TRANSACTION</span>;
+  <span class="kw">SELECT</span> Enrolled, Capacity <span class="kw">FROM</span> COURSE <span class="kw">WHERE</span> CourseID = 'CS410';
+  <span class="cm">-- application: if (Enrolled &lt; Capacity) then</span>
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled + 1 <span class="kw">WHERE</span> CourseID = 'CS410';
+  <span class="kw">INSERT INTO</span> ENROLLED_IN <span class="kw">VALUES</span> ('S1009','CS410',<span class="kw">NULL</span>);
+<span class="kw">COMMIT</span>;</div>
+<p>Your SQL, plus the one thing the application must check after it:</p>
+<div class="ansbox tall"></div>
+
+<h3 class="q"><span class="qn">3.2</span> A student drops CS410 and adds CS452.
+Write it as one transaction. State what must be true at the end, and name the
+property that guarantees the student is never enrolled in neither course or in
+both.</h3>
+<div class="ansbox tall"></div>
+
+<h3 class="q"><span class="qn">3.3</span> This runs nightly and deadlocks against
+itself when two copies overlap. Give two independent changes that would reduce or
+eliminate the deadlocks, and say which one you would make first.</h3>
+<div class="code"><span class="kw">START TRANSACTION</span>;
+  <span class="cm">-- rows arrive in whatever order the input file had them</span>
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled + 1 <span class="kw">WHERE</span> CourseID = 'CS452';
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled + 1 <span class="kw">WHERE</span> CourseID = 'CS410';
+  <span class="cm">-- ... a few thousand more, then:</span>
+<span class="kw">COMMIT</span>;</div>
+<div class="ans l4"></div>
+
+
+<!-- =============== PART 4 =============== -->
+<h2 class="part">Part 4 &middot; Trace the schedule <span class="pts">1 table</span></h2>
+<p>Fill in what each <code>SELECT</code> returns, and the final committed value of
+<code>Enrolled</code>, at the two isolation levels given. CS410 starts at
+Capacity&nbsp;30, Enrolled&nbsp;29. The isolation level named applies to
+<strong>session A</strong>; B runs at <code>READ COMMITTED</code> throughout.</p>
+<table>
+  <caption>Write &ldquo;blocks&rdquo; if the statement cannot proceed, and say what
+  it is waiting for.</caption>
+  <thead><tr>
+    <th scope="col" style="width:2.4em">#</th>
+    <th scope="col" style="width:3em">Who</th>
+    <th scope="col">Statement</th>
+    <th scope="col" style="width:8em">READ COMMITTED</th>
+    <th scope="col" style="width:8em">SERIALIZABLE</th>
+  </tr></thead>
+  <tbody>
+    <tr><th scope="row">1</th><td class="who a">A</td><td class="mono">START TRANSACTION;</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row">2</th><td class="who a">A</td><td class="mono">SELECT Enrolled FROM COURSE WHERE CourseID='CS410';</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row">3</th><td class="who b">B</td><td class="mono">START TRANSACTION;</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row">4</th><td class="who b">B</td><td class="mono">UPDATE COURSE SET Enrolled=Enrolled+1 WHERE CourseID='CS410';</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row">5</th><td class="who b">B</td><td class="mono">COMMIT;</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row">6</th><td class="who a">A</td><td class="mono">SELECT Enrolled FROM COURSE WHERE CourseID='CS410';</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row">7</th><td class="who a">A</td><td class="mono">UPDATE COURSE SET Enrolled=Enrolled+1 WHERE CourseID='CS410';</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row">8</th><td class="who a">A</td><td class="mono">COMMIT;</td><td class="fill"></td><td class="fill"></td></tr>
+    <tr><th scope="row" colspan="3" style="text-align:right">Final <code>Enrolled</code> &rarr;</th><td class="fill"></td><td class="fill"></td></tr>
+  </tbody>
+</table>
+<p>Which of the two outcomes is correct for a thirty-seat course? Then name the
+clause you could add to step&nbsp;2 to make the other column correct too, without
+touching its isolation level.</p>
+<div class="ans l2"></div>
+
+
+<!-- =============== PART 5 =============== -->
+<h2 class="part">Part 5 &middot; Atomicity and durability <span class="pts">3 items</span></h2>
+
+<h3 class="q"><span class="qn">5.1</span> A transaction performs three
+<code>UPDATE</code>s. The second succeeds, the third raises a foreign-key error,
+and the client issues <code>ROLLBACK</code>. Which of the three updates are
+visible to other sessions afterwards, and which log does the engine use to get
+there?</h3>
+<div class="ans l2"></div>
+
+<h3 class="q"><span class="qn">5.2</span> A transaction commits at 14:03:07.100.
+The data page it modified is still only in the buffer pool. At 14:03:07.101 the
+server loses power. Explain, in two sentences, why the change is still present
+after the restart, and name the thing that was on disk before the commit
+returned.</h3>
+<div class="ans l3"></div>
+
+<h3 class="q"><span class="qn">5.3</span> You set
+<code>innodb_flush_log_at_trx_commit = 2</code> and throughput doubles. Which
+letter of ACID did you just weaken, what exactly can you now lose, and name one
+workload for which that is a reasonable trade.</h3>
+<div class="ans l3"></div>
+
+
+<!-- =============== PART 6 =============== -->
+<h2 class="part">Part 6 &middot; CS 510 addendum <span class="pts">graduate section</span></h2>
+<p class="lead"><span class="grad">CS 510</span> Required for CS&nbsp;510 students;
+optional and ungraded for CS&nbsp;410.</p>
+
+<h3 class="q"><span class="qn">6.1</span> Conflict serializability. For the schedule
+below, list every pair of conflicting operations, draw the precedence
+(serialization) graph on
+<em>T<sub>1</sub></em>, <em>T<sub>2</sub></em>, <em>T<sub>3</sub></em>, and state
+whether the schedule is conflict-serializable. If it is, give an equivalent serial
+order; if it is not, name the cycle.</h3>
+<p>Items are <em>x</em> = <code>COURSE('CS410').Enrolled</code> and <em>y</em> =
+<code>COURSE('CS452').Enrolled</code>. Read &ldquo;r&rdquo; as read and
+&ldquo;w&rdquo; as write; subscripts are transaction numbers.</p>
+<div class="code">S :  r<sub>1</sub>(x)  r<sub>2</sub>(y)  w<sub>1</sub>(x)  r<sub>3</sub>(x)  w<sub>2</sub>(y)  r<sub>1</sub>(y)  w<sub>3</sub>(x)  w<sub>1</sub>(y)  c<sub>1</sub>  c<sub>2</sub>  c<sub>3</sub></div>
+<p>Conflicting pairs, then the graph:</p>
+<div class="ansbox tall"></div>
+<p>Conflict-serializable? <span class="blank narrow">&nbsp;</span>
+Equivalent serial order or the cycle: <span class="blank wide">&nbsp;</span></p>
+
+<h3 class="q"><span class="qn">6.2</span> Two-phase locking. Rewrite
+<em>T<sub>1</sub></em> from 6.1 with explicit lock and unlock operations so that it
+obeys <strong>strict</strong> 2PL. Then say which single property of strict 2PL
+makes the <em>cascading rollback</em> problem disappear.</h3>
+<div class="ansbox tall"></div>
+
+<h3 class="q"><span class="qn">6.3</span> Write skew. The department rule is
+&ldquo;at least one of CS410 and CS452 must have a seat free at all times.&rdquo;
+Both currently do. Two transactions run concurrently at
+<code>REPEATABLE READ</code>: each reads both courses, sees the rule satisfied,
+and fills the one course it is responsible for.</p>
+<p>(a) Show why the rule is broken at the end even though each transaction read a
+consistent snapshot and each change was individually legal.
+(b) Explain why a row-level <code>CHECK</code> constraint cannot catch this.
+(c) Give two different mechanisms that would prevent it, and state the cost of
+each.</h3>
+<div class="ansbox tall"></div>
+
+<h3 class="q"><span class="qn">6.4</span> Recoverability. Define a
+<em>cascadeless</em> (ACA) schedule, give a two-transaction schedule that is
+recoverable but not cascadeless, and say which isolation level makes cascadeless
+schedules the default.</h3>
+<div class="ansbox tall"></div>
+
+<footer class="sheet">
+  CS 410/510 Databases &middot; Fall 2026 &middot; Dr. Steve Cutchin &middot;
+  Boise State University. Worked solutions are in the companion answer key.
+</footer>
+
+</div>
+</body>
+</html>

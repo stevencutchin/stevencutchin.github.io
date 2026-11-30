@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACID Transactions — What COMMIT Promises and What It Does Not · CS 410/510</title>
+<style>
+:root{
+  --blue:#0033A0; --blue-ink:#00246B; --orange:#D64309; --brown:#7A2708;
+  --ink:#14181F; --muted:#4A5160; --line:#C9D2E0;
+  --bg:#ffffff; --surface:#F4F6FB; --tint:#EAF0FB;
+  --serif:"Charter","Bitstream Charter","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--sans);
+  font-size:18px;line-height:1.55}
+.skip{position:absolute;left:-999px;top:auto}
+.skip:focus{left:12px;top:12px;z-index:30;background:#fff;color:var(--blue-ink);
+  padding:8px 14px;border:2px solid var(--blue);border-radius:6px}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---- shell ---- */
+.wrap{max-width:1040px;margin:0 auto;padding:18px 20px 40px}
+.topbar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;
+  border-top:6px solid var(--blue);padding:14px 2px 12px}
+.topbar .course{font-weight:700;color:var(--blue-ink)}
+.topbar .where{color:var(--muted);font-size:.92rem}
+.unit-tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--blue-ink);
+  background:var(--tint);border:1px solid var(--blue);border-radius:5px;padding:1px 8px}
+
+/* ---- deck stage ---- */
+.deck{background:var(--bg);border:1px solid var(--line);border-radius:14px;
+  padding:34px 40px;min-height:64vh;position:relative}
+.slide{display:block}
+html.js .slide{display:none}
+html.js .slide.is-active{display:block;animation:fade .18s ease-out}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+.kicker{font-family:var(--sans);font-weight:600;color:var(--blue);font-size:.92rem;
+  margin:0 0 6px}
+.slide-h{font-family:var(--serif);font-weight:700;color:var(--ink);
+  font-size:1.9rem;line-height:1.12;margin:0 0 14px;outline:none}
+.slide-h:focus-visible{outline:3px solid var(--orange);outline-offset:4px;border-radius:4px}
+.slide p{max-width:64ch;margin:0 0 12px}
+.slide ul,.slide ol{max-width:64ch;margin:0 0 12px;padding-left:1.2rem}
+.slide li{margin:7px 0}
+.lead{font-size:1.12rem;color:var(--muted);max-width:60ch}
+.two{display:grid;grid-template-columns:1.05fr .95fr;gap:26px 34px;align-items:start}
+.callout{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);
+  border-radius:9px;padding:12px 16px;margin:14px 0}
+.callout.warn{border-left-color:var(--orange)}
+.callout h3{margin:0 0 4px;font-family:var(--sans);font-size:1rem;color:var(--blue-ink)}
+.callout.warn h3{color:var(--brown)}
+.term{color:var(--blue-ink);font-weight:700}
+.fig{border:1px solid var(--line);border-radius:10px;background:#fff;padding:14px}
+.fig svg{display:block;width:100%;height:auto}
+.figcap{color:var(--muted);font-size:.86rem;margin:8px 2px 0}
+.objlist li::marker{color:var(--blue);font-weight:700}
+
+/* ---- schema / SQL typography ---- */
+.rel{font-family:var(--mono);font-size:.9rem;line-height:1.7;color:var(--ink);
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);
+  border-radius:8px;padding:11px 14px;margin:10px 0;overflow-x:auto;white-space:pre-wrap}
+.rel .k{color:var(--brown);font-weight:700}
+.rel .r{color:var(--blue-ink);font-weight:700}
+.sqlline{font-family:var(--mono);font-size:.9rem;background:#fff;border:1px solid var(--line);
+  border-radius:8px;padding:10px 13px;color:var(--brown);font-weight:700;overflow-x:auto}
+.code{font-family:var(--mono);font-size:.86rem;line-height:1.65;background:var(--surface);
+  border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;
+  padding:11px 14px;margin:10px 0;white-space:pre-wrap;overflow-x:auto}
+.code.tight{font-size:.8rem;line-height:1.5}
+.code .cm{color:var(--muted)}
+.code .kw{color:var(--brown);font-weight:700}
+.code .bad{color:var(--brown);font-weight:700;text-decoration:underline wavy}
+
+/* ---- instance tables ---- */
+table.inst{border-collapse:collapse;width:100%;font-size:.9rem;margin-top:4px}
+table.inst caption{text-align:left;color:var(--muted);font-size:.82rem;padding-bottom:6px}
+table.inst th,table.inst td{border:1px solid var(--line);padding:6px 10px;text-align:left;
+  vertical-align:top}
+table.inst thead th{background:var(--blue);color:#fff;font-weight:600}
+table.inst .keycol{background:var(--tint);font-weight:700;color:var(--blue-ink)}
+table.inst td.mono,table.inst th.mono{font-family:var(--mono)}
+table.inst tr.is-new td{background:var(--tint)}
+table.inst.compact{font-size:.82rem}
+table.inst.compact th,table.inst.compact td{padding:4px 8px}
+.ok{color:var(--blue-ink);font-weight:700}
+.no{color:var(--brown);font-weight:700}
+
+/* ---- interactive demonstrator ---- */
+.hl-controls{display:none;flex-wrap:wrap;gap:8px;margin:2px 0 10px;align-items:center}
+html.js .hl-controls{display:flex}
+.chip{font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;
+  background:#fff;color:var(--blue-ink);border:2px solid var(--line);
+  border-radius:999px;padding:5px 14px}
+.chip[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.chip:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.btn-s{font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;background:var(--blue);
+  color:#fff;border:2px solid var(--blue);border-radius:8px;padding:6px 15px}
+.btn-s:hover{background:var(--blue-ink);border-color:var(--blue-ink)}
+.btn-s:disabled{background:#fff;color:#9aa2b1;border-color:var(--line);cursor:default}
+.btn-s.ghost{background:#fff;color:var(--blue-ink);border-color:var(--line)}
+.btn-s:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.step-tag{font-family:var(--mono);font-size:.84rem;color:var(--blue-ink);font-weight:700;
+  background:var(--tint);border:1px solid var(--blue);border-radius:5px;padding:2px 9px}
+.live-desc{min-height:4.6em;background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;padding:10px 14px;color:var(--ink);font-size:.96rem;max-width:none}
+.demo{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;align-items:start}
+
+/* ---- two-session schedule ---- */
+.sessbox{border:1px solid var(--line);border-radius:10px;background:#fff;padding:0;
+  overflow:hidden}
+.sessbox h3{margin:0;font-family:var(--sans);font-size:.92rem;color:#fff;
+  background:var(--blue);padding:6px 12px}
+.sessbox h3 .sub{font-weight:400;opacity:.85}
+table.sched{border-collapse:collapse;width:100%;font-size:.82rem}
+table.sched caption{text-align:left;color:var(--muted);font-size:.8rem;padding:0 0 6px}
+table.sched th,table.sched td{border:1px solid var(--line);padding:4px 8px;text-align:left;
+  vertical-align:top}
+table.sched thead th{background:var(--blue);color:#fff;font-weight:600;font-size:.8rem}
+table.sched td.sql{font-family:var(--mono);font-size:.78rem;line-height:1.4}
+table.sched td.who{font-weight:700;width:3.4em;white-space:nowrap}
+table.sched td.who.a{color:var(--blue-ink);background:var(--tint)}
+table.sched td.who.b{color:var(--brown);background:#FBF0EC}
+table.sched td.res{font-family:var(--mono);font-size:.78rem;white-space:nowrap}
+/* current step: thick left bar + a glyph, never color alone */
+table.sched tr.is-now td{background:var(--tint)}
+table.sched tr.is-now td.who{border-left:4px solid var(--brown)}
+table.sched tr.is-now td.who::before{content:"\25B8 "}
+table.sched tr.is-past td{opacity:.6}
+table.sched tr.is-future td{color:var(--muted)}
+table.sched tr.is-future td.sql{opacity:.5}
+.badge{display:inline-block;font-family:var(--sans);font-size:.7rem;font-weight:700;
+  border-radius:4px;padding:0 5px;border:1px solid var(--line);margin-left:4px;
+  white-space:nowrap}
+.badge.block{color:var(--brown);border-color:var(--brown);background:#FBF0EC}
+.badge.wrong{color:var(--brown);border-color:var(--brown);background:#FBF0EC}
+.badge.good{color:var(--blue-ink);border-color:var(--blue);background:var(--tint)}
+.rowstate{border:1px solid var(--line);border-radius:10px;background:#fff;padding:11px 13px;
+  margin-bottom:12px}
+.rowstate h3{margin:0 0 7px;font-family:var(--sans);font-size:.95rem;color:var(--blue-ink)}
+.bigval{font-family:var(--mono);font-size:1.5rem;font-weight:700;color:var(--blue-ink);
+  display:block;line-height:1.2}
+.bigval.over{color:var(--brown)}
+.valcap{color:var(--muted);font-size:.8rem;display:block}
+.verdict{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:9px;
+  background:var(--surface);padding:10px 13px;font-size:.9rem}
+.verdict.bad{border-left-color:var(--brown)}
+.verdict strong{color:var(--blue-ink)}
+.verdict.bad strong{color:var(--brown)}
+
+/* ---- ACID letter marks ---- */
+.letter{font-family:var(--serif);font-size:3.4rem;font-weight:700;color:var(--blue);
+  line-height:.9;display:block;margin:0 0 2px}
+.letterword{font-family:var(--sans);font-size:.82rem;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--muted);display:block;margin-bottom:10px}
+
+/* ---- chrome: progress + nav ---- */
+.deck-chrome{margin-top:16px}
+html:not(.js) .deck-chrome{display:none}
+.bar{height:6px;background:#E3E8F2;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;width:6%;background:var(--blue);border-radius:999px;
+  transition:width .2s ease}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.nav .btn{font:inherit;font-weight:600;cursor:pointer;background:var(--blue);color:#fff;
+  border:2px solid var(--blue);border-radius:8px;padding:9px 18px}
+.nav .btn:hover{background:var(--blue-ink);border-color:var(--blue-ink)}
+.nav .btn:disabled{background:#fff;color:#9aa2b1;border-color:var(--line);cursor:default}
+.nav .btn:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.counter{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.95rem}
+.hint{color:var(--muted);font-size:.82rem;text-align:center;margin:10px 0 0}
+
+@media (max-width:760px){
+  body{font-size:16px}
+  .deck{padding:22px 18px;min-height:0}
+  .two,.demo{grid-template-columns:1fr;gap:18px}
+  .slide-h{font-size:1.55rem}
+}
+@media (prefers-contrast:more){
+  :root{--muted:#242830;--line:#3d4450}
+  .unit-tag,.fig,.callout,.rel,.sqlline,.code,.sessbox,.rowstate,.verdict{border-color:#000}
+  .chip,table.sched th,table.sched td{border-color:#000}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+
+/* ---- print / PDF: every slide on its own page, no chrome ---- */
+@page{size:landscape;margin:14mm}
+@media print{
+  body{background:#fff;font-size:11.5pt}
+  .skip,.deck-chrome,.hl-controls{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .deck{border:none;border-radius:0;padding:0;min-height:0}
+  .slide{display:block!important;break-before:page;padding-top:6mm}
+  .slide:first-of-type{break-before:auto}
+  .slide-h{font-size:1.5rem}
+  .fig,.callout,.rel,.sqlline,.code,table.inst,.sessbox,.rowstate,.verdict{break-inside:avoid}
+  .fig.wide svg{width:62%;display:block;margin:0 auto}
+  .demo{grid-template-columns:1.25fr .75fr}
+  table.sched{font-size:.72rem}
+  table.sched th,table.sched td{padding:2.5px 6px}
+  table.sched td.sql{font-size:.68rem}
+  table.sched tr.is-past td,table.sched tr.is-future td{opacity:1;color:inherit}
+  table.sched tr.is-future td.sql{opacity:1}
+  /* density pass: every slide must fit one landscape page */
+  body{font-size:10pt}
+  .slide{padding-top:4mm}
+  .slide-h{font-size:1.34rem;margin-bottom:9px}
+  .kicker{font-size:.82rem;margin-bottom:4px}
+  .lead{font-size:1rem;max-width:64ch}
+  .slide p{margin-bottom:8px}
+  .slide li{margin:4px 0}
+  .two{gap:16px 24px}
+  .letter{font-size:2.1rem}
+  .letterword{font-size:.74rem;margin-bottom:6px}
+  .callout{padding:8px 12px;margin:9px 0}
+  .callout h3{font-size:.92rem}
+  .code{font-size:.72rem;line-height:1.45;padding:8px 11px;margin:7px 0}
+  .code.tight{font-size:.69rem;line-height:1.38}
+  .rel{font-size:.78rem;line-height:1.55;padding:8px 11px;margin:8px 0}
+  .sqlline{font-size:.76rem;padding:7px 10px}
+  .figcap{font-size:.78rem;margin-top:5px}
+  .fig{padding:9px}
+  table.inst{font-size:.78rem}
+  table.inst th,table.inst td{padding:4px 7px}
+  table.inst.compact{font-size:.71rem}
+  table.inst.compact th,table.inst.compact td{padding:3px 6px}
+  table.inst.trace{font-size:.7rem;line-height:1.28}
+  table.inst.trace th,table.inst.trace td{padding:2.5px 6px}
+  table.inst.trace + .callout{margin-top:9px;padding:8px 14px}
+  .letter{font-size:2.6rem}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#deck">Skip to the slides</a>
+
+<div class="wrap">
+  <div class="topbar">
+    <span class="unit-tag">Unit 8 · Transactions</span>
+    <span class="course">CS 410/510 Databases</span>
+    <span class="where">ACID transactions — what COMMIT promises, and what it does not · Elmasri &amp; Navathe, Ch. 20 &amp; 21</span>
+  </div>
+
+  <div id="deck" class="deck" role="region" aria-label="ACID transactions — lecture slides">
+
+  <!-- 1 · TITLE / MOTIVATION -->
+  <section class="slide is-active" data-title="Two correct queries, one oversold course"
+           aria-roledescription="slide" aria-label="Title">
+    <p class="kicker">Transactions · the guarantee underneath every query</p>
+    <h2 class="slide-h" tabindex="-1">Two correct queries,<br>one oversold course</h2>
+    <div class="two">
+      <div>
+        <p class="lead">CS&nbsp;410 has thirty seats and twenty-nine are taken. Two
+        students click <em>Register</em> in the same second. Both programs check
+        the seat count, both see a seat free, both register. Thirty-one students.</p>
+        <p style="color:var(--muted)">Neither query is wrong. Run either one alone
+        and it behaves perfectly. The bug is not in the SQL — it is in the
+        <em>interleaving</em>, and no amount of staring at a single
+        <code>SELECT</code> will reveal it. Today is about the four promises a
+        database makes so that this does not happen, and the precise SQL you write
+        to collect on them.</p>
+      </div>
+      <div class="fig">
+        <svg viewBox="0 0 560 240" role="img" aria-labelledby="t1 d1">
+          <title id="t1">Two sessions interleaving on the same course row</title>
+          <desc id="d1">Two vertical timelines labeled Session A and Session B
+          run downward. Each reads the seat count twenty-nine from a shared
+          course row in the middle, each then writes an increment back, and the
+          final value shown at the bottom is thirty-one against a capacity of
+          thirty, marked as oversold.</desc>
+          <text x="58" y="20" text-anchor="middle" font-family="system-ui" font-size="11.5" font-weight="700" fill="#00246B">Session A</text>
+          <text x="502" y="20" text-anchor="middle" font-family="system-ui" font-size="11.5" font-weight="700" fill="#7A2708">Session B</text>
+          <line x1="58" y1="28" x2="58" y2="200" stroke="#0033A0" stroke-width="2"/>
+          <line x1="502" y1="28" x2="502" y2="200" stroke="#7A2708" stroke-width="2"/>
+          <rect x="196" y="74" width="168" height="52" rx="6" fill="#EAF0FB" stroke="#0033A0" stroke-width="2.3"/>
+          <text x="280" y="95" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#00246B">COURSE 'CS410'</text>
+          <text x="280" y="114" text-anchor="middle" font-family="ui-monospace,monospace" font-size="11" fill="#00246B">Enrolled = 29 / 30</text>
+          <g stroke="#0033A0" stroke-width="1.6" fill="none">
+            <path d="M62 50 L192 82"/>
+          </g>
+          <g stroke="#7A2708" stroke-width="1.6" fill="none">
+            <path d="M498 50 L368 82"/>
+          </g>
+          <text x="124" y="46" font-family="system-ui" font-size="10" fill="#4A5160">reads 29</text>
+          <text x="382" y="46" font-family="system-ui" font-size="10" fill="#4A5160">reads 29</text>
+          <g stroke="#0033A0" stroke-width="1.6" fill="none" stroke-dasharray="5 3">
+            <path d="M192 118 L62 160"/>
+          </g>
+          <g stroke="#7A2708" stroke-width="1.6" fill="none" stroke-dasharray="5 3">
+            <path d="M368 118 L498 160"/>
+          </g>
+          <text x="112" y="152" font-family="system-ui" font-size="10" fill="#4A5160">writes 30</text>
+          <text x="382" y="152" font-family="system-ui" font-size="10" fill="#4A5160">writes 30</text>
+          <text x="58" y="216" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#4A5160">&#8220;seat free&#8221;</text>
+          <text x="502" y="216" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#4A5160">&#8220;seat free&#8221;</text>
+          <text x="280" y="164" text-anchor="middle" font-family="ui-monospace,monospace" font-size="13" font-weight="700" fill="#7A2708">Enrolled = 31</text>
+          <text x="280" y="184" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" fill="#7A2708">capacity 30 &#183; oversold</text>
+          <text x="280" y="206" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#4A5160">no single statement here is incorrect</text>
+          <text x="280" y="226" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#4A5160">the schedule is</text>
+        </svg>
+        <p class="figcap">The whole of concurrency control exists to forbid this
+        picture.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · WHY THIS MATTERS -->
+  <section class="slide" data-title="Why this is worth an hour" aria-roledescription="slide" aria-label="Why this is worth an hour">
+    <p class="kicker">Motivation</p>
+    <h2 class="slide-h" tabindex="-1">Why this is worth an hour</h2>
+    <p class="lead">Every query you have written this semester already ran inside a
+    transaction. You have simply never had to care, because you were the only one
+    connected.</p>
+    <div class="two">
+      <div>
+        <ul>
+          <li><strong>Single-user correctness is not correctness.</strong> A query
+          that is right alone can be wrong in company. Isolation is the property
+          that lets you keep reasoning about one transaction at a time.</li>
+          <li><strong>You will be asked to choose a level.</strong> Four isolation
+          levels are a real knob with a real cost, exposed in one SQL statement.
+          Defaults differ by engine &#8212; MySQL ships
+          <code>REPEATABLE READ</code>, PostgreSQL and Oracle ship
+          <code>READ COMMITTED</code>.</li>
+          <li><strong>&#8220;Deadlock&#8221; is a normal operating condition.</strong>
+          Not a bug to eliminate &#8212; an error code to retry. Code that does not
+          retry is code that fails under load.</li>
+          <li><strong>It is the vocabulary of every incident review.</strong> Dirty
+          read, lost update, phantom: once named, these stop being mysteries.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="callout">
+          <h3>The claim we will defend</h3>
+          <p style="margin:0"><strong>ACID is four separate promises, and SQL gives
+          you a separate lever for each.</strong> Atomicity and durability are
+          handed to you by <code>COMMIT</code> and <code>ROLLBACK</code> and need
+          almost no thought. Consistency you declare, once, in the schema.
+          Isolation is the only one you must actively choose &#8212; and it is the
+          one that defeats the registration bug above.</p>
+        </div>
+        <div class="callout warn">
+          <h3>The uncomfortable part</h3>
+          <p style="margin:0">The default isolation level on MySQL will <em>not</em>
+          fix the oversold course. Slide 12 shows exactly why, and the one-word
+          change to the <code>SELECT</code> that does fix it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · THE TRANSACTION BOUNDARY -->
+  <section class="slide" data-title="The transaction boundary in SQL" aria-roledescription="slide" aria-label="The transaction boundary in SQL">
+    <p class="kicker">The mechanics first</p>
+    <h2 class="slide-h" tabindex="-1">Where a transaction starts and stops</h2>
+    <div class="two">
+      <div>
+        <p>A <span class="term">transaction</span> is a group of statements the
+        database treats as one indivisible unit of work. In SQL you mark it:</p>
+        <div class="code"><span class="kw">START TRANSACTION</span>;        <span class="cm">-- or BEGIN</span>
+  UPDATE ...
+  INSERT ...
+  DELETE ...
+<span class="kw">COMMIT</span>;                   <span class="cm">-- make it all permanent</span>
+      <span class="cm">-- or --</span>
+<span class="kw">ROLLBACK</span>;                 <span class="cm">-- make none of it happen</span></div>
+        <p>Exactly one of <code>COMMIT</code> or <code>ROLLBACK</code> ends it.
+        There is no third outcome, and that is the first promise.</p>
+        <div class="callout warn">
+          <h3>Autocommit: the default you have been living in</h3>
+          <p style="margin:0">With <code>autocommit = 1</code> (the MySQL default)
+          <em>every single statement</em> is its own transaction, committed the
+          instant it finishes. That is why your homework queries never needed
+          <code>COMMIT</code> &#8212; and why two statements that must succeed or
+          fail together cannot be left on autocommit.</p>
+        </div>
+      </div>
+      <div>
+        <p>The mini-world for the whole lecture, our UNIVERSITY schema with one
+        counter added:</p>
+        <div class="rel"><span class="r">COURSE</span>(<span class="k">CourseID</span>, Title, Capacity, Enrolled)
+<span class="r">STUDENT</span>(<span class="k">StudentID</span>, Name, Credits)
+<span class="r">ENROLLED_IN</span>(<span class="k">StudentID</span>, <span class="k">CourseID</span>, Grade)</div>
+        <table class="inst compact">
+          <caption>COURSE before anything happens today.</caption>
+          <thead><tr>
+            <th scope="col" class="mono">CourseID</th><th scope="col" class="mono">Title</th>
+            <th scope="col" class="mono">Capacity</th><th scope="col" class="mono">Enrolled</th>
+          </tr></thead>
+          <tbody>
+            <tr><td class="mono keycol">CS410</td><td class="mono">Databases</td><td class="mono">30</td><td class="mono">29</td></tr>
+            <tr><td class="mono keycol">CS452</td><td class="mono">Graphics</td><td class="mono">25</td><td class="mono">12</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <h3>Registering a student is three statements</h3>
+          <p style="margin:0">Insert the <code>ENROLLED_IN</code> row, bump
+          <code>COURSE.Enrolled</code>, add the credits to
+          <code>STUDENT</code>. A database that executed the first two and lost
+          the third would be in a state no business rule permits. These three
+          belong in one transaction, and that is not a style preference.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · ATOMICITY -->
+  <section class="slide" data-title="A for Atomicity — all of it, or none of it" aria-roledescription="slide" aria-label="A for atomicity">
+    <p class="kicker">A &#183; C &#183; I &#183; D &#8212; one at a time</p>
+    <div class="two">
+      <div>
+        <span class="letter" aria-hidden="true">A</span>
+        <span class="letterword">Atomicity</span>
+        <h2 class="slide-h" tabindex="-1" style="font-size:1.6rem">All of it, or none of it</h2>
+        <p>The transaction is indivisible from the outside. Either every statement
+        took effect, or not one of them did. There is no halfway state that any
+        other session can ever observe, and none that survives a crash.</p>
+        <div class="code"><span class="kw">START TRANSACTION</span>;
+  <span class="kw">INSERT INTO</span> ENROLLED_IN <span class="kw">VALUES</span> ('S1009','CS410',NULL);
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled + 1
+    <span class="kw">WHERE</span> CourseID = 'CS410';
+  <span class="kw">UPDATE</span> STUDENT <span class="kw">SET</span> Credits = Credits + 3
+    <span class="kw">WHERE</span> StudentID = 'S1009';   <span class="cm">-- fails here</span>
+<span class="kw">ROLLBACK</span>;   <span class="cm">-- the INSERT and the first UPDATE are undone too</span></div>
+        <p>The enrollment row vanishes. The seat count goes back to 29. Nobody
+        ever saw 30.</p>
+      </div>
+      <div>
+        <div class="callout">
+          <h3>How the engine delivers it</h3>
+          <p style="margin:0">Before changing a page, the engine writes the
+          <em>old</em> value to an <span class="term">undo log</span>. A
+          <code>ROLLBACK</code> &#8212; or a crash with an uncommitted transaction
+          in flight &#8212; replays that log backwards. Undo is why atomicity
+          costs you almost nothing to use and quite a lot to implement.</p>
+        </div>
+        <div class="callout warn">
+          <h3>The DDL trap, on MySQL in particular</h3>
+          <p style="margin:0"><code>CREATE TABLE</code>, <code>ALTER TABLE</code>
+          and <code>DROP TABLE</code> cause an <strong>implicit commit</strong> in
+          MySQL. A <code>ROLLBACK</code> after one of them will not undo the DDL,
+          and will not undo the DML that preceded it either, because that was
+          already committed out from under you. Keep schema changes out of
+          transactions you intend to roll back.</p>
+        </div>
+        <div class="callout">
+          <h3>Partial rollback, when you want it</h3>
+          <p style="margin:0"><code>SAVEPOINT sp1</code> marks a point;
+          <code>ROLLBACK TO SAVEPOINT sp1</code> discards only the work after it
+          and keeps the transaction open. Useful for a retryable sub-step inside a
+          long operation &#8212; and note it does <em>not</em> end the
+          transaction.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · CONSISTENCY -->
+  <section class="slide" data-title="C for Consistency — the rules you declared still hold" aria-roledescription="slide" aria-label="C for consistency">
+    <p class="kicker">A &#183; C &#183; I &#183; D &#8212; one at a time</p>
+    <div class="two">
+      <div>
+        <span class="letter" aria-hidden="true">C</span>
+        <span class="letterword">Consistency</span>
+        <h2 class="slide-h" tabindex="-1" style="font-size:1.6rem">The rules you declared<br>still hold at the end</h2>
+        <p>A transaction moves the database from one state that satisfies every
+        declared rule to another state that satisfies every declared rule. It may
+        pass through states in between that violate them &#8212; nobody else can
+        see those &#8212; but it may not <em>commit</em> one.</p>
+        <p>The rules in question are the ones in your schema, and you already know
+        how to write them:</p>
+        <div class="code tight"><span class="kw">CREATE TABLE</span> COURSE (
+  CourseID  <span class="kw">CHAR</span>(5)      <span class="kw">PRIMARY KEY</span>,
+  Title     <span class="kw">VARCHAR</span>(60)  <span class="kw">NOT NULL</span>,
+  Capacity  <span class="kw">INT</span>          <span class="kw">NOT NULL CHECK</span> (Capacity &gt; 0),
+  Enrolled  <span class="kw">INT</span>          <span class="kw">NOT NULL DEFAULT</span> 0,
+  <span class="kw">CHECK</span> (Enrolled &lt;= Capacity)          <span class="cm">-- the business rule</span>
+);</div>
+        <p>Commit a transaction that would leave <code>Enrolled = 31</code> and
+        the engine refuses the commit. The rule is enforced whether or not the
+        application remembered to check it.</p>
+      </div>
+      <div>
+        <div class="callout">
+          <h3>What counts as a rule here</h3>
+          <ul style="margin:0">
+            <li><code>PRIMARY KEY</code> and <code>UNIQUE</code> &#8212; entity
+            integrity</li>
+            <li><code>FOREIGN KEY</code> &#8212; referential integrity, the one
+            that stops an <code>ENROLLED_IN</code> row pointing at no course</li>
+            <li><code>NOT NULL</code>, <code>CHECK</code>, domain and type
+            constraints</li>
+            <li>Triggers and assertions, where the engine supports them</li>
+          </ul>
+        </div>
+        <div class="callout warn">
+          <h3>What consistency is <em>not</em></h3>
+          <p style="margin:0">It is not &#8220;the data is sensible.&#8221; The
+          database has no idea that a student should not enroll in a course that
+          meets at the same hour as another, unless you wrote that down as a
+          constraint. <strong>C only enforces what you declared.</strong> Every
+          invariant you keep in application code instead of the schema is an
+          invariant the database will happily let you break.</p>
+        </div>
+        <div class="callout">
+          <h3>The letter that is doing the least work</h3>
+          <p style="margin:0">Of the four, C is the one the database mostly
+          inherits from the other three plus your schema. Some authors argue it
+          does not belong in the acronym at all. It stays, because it names the
+          thing you are actually trying to protect &#8212; and because, as slide 14
+          shows, a declared constraint is the backstop that catches an isolation
+          mistake.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · ISOLATION -->
+  <section class="slide" data-title="I for Isolation — as if you were alone" aria-roledescription="slide" aria-label="I for isolation">
+    <p class="kicker">A &#183; C &#183; I &#183; D &#8212; one at a time</p>
+    <div class="two">
+      <div>
+        <span class="letter" aria-hidden="true">I</span>
+        <span class="letterword">Isolation</span>
+        <h2 class="slide-h" tabindex="-1" style="font-size:1.6rem">As if you were<br>the only one here</h2>
+        <p>Concurrent transactions must produce the same result as <em>some</em>
+        serial order of the same transactions. Not a specific order &#8212; any one
+        of them. That is the definition of
+        <span class="term">serializability</span>, and it is the strongest form of
+        the promise.</p>
+        <p>Isolation is the expensive letter, so SQL lets you buy less of it:</p>
+        <div class="code"><span class="kw">SET TRANSACTION ISOLATION LEVEL</span> READ COMMITTED;
+<span class="kw">START TRANSACTION</span>;
+  <span class="cm">-- ...</span>
+<span class="kw">COMMIT</span>;</div>
+        <p>Four levels, from &#8220;see anything&#8221; to &#8220;see a consistent
+        world,&#8221; are on slide 9. The cost of the strong end is blocking,
+        deadlock and retries; the cost of the weak end is wrong answers.</p>
+      </div>
+      <div>
+        <div class="callout">
+          <h3>Why it cannot be free</h3>
+          <p style="margin:0">Two mechanisms, and real engines use both.
+          <span class="term">Locking</span>: a transaction that reads or writes a
+          row holds a lock, and anyone who conflicts waits. <span class="term">MVCC</span>
+          (multiversion concurrency control): writers make a new version, and each
+          reader sees a snapshot as of a point in time, so readers never block
+          writers. InnoDB and PostgreSQL both do MVCC for plain reads and locking
+          for writes.</p>
+        </div>
+        <div class="callout warn">
+          <h3>The sentence to remember</h3>
+          <p style="margin:0">A weaker isolation level does not make your query
+          faster. It makes your query <em>not wait</em> &#8212; and the price is
+          that it may read something that was never true in any serial
+          execution.</p>
+        </div>
+        <div class="callout">
+          <h3>Where the registration bug lives</h3>
+          <p style="margin:0">Entirely in this letter. Atomicity, consistency and
+          durability are all intact in the slide-1 disaster: both transactions
+          committed fully, neither crashed, no constraint was declared. Only
+          isolation was too weak.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · DURABILITY -->
+  <section class="slide" data-title="D for Durability — committed means survives the crash" aria-roledescription="slide" aria-label="D for durability">
+    <p class="kicker">A &#183; C &#183; I &#183; D &#8212; one at a time</p>
+    <div class="two">
+      <div>
+        <span class="letter" aria-hidden="true">D</span>
+        <span class="letterword">Durability</span>
+        <h2 class="slide-h" tabindex="-1" style="font-size:1.6rem">Committed means<br>it survived</h2>
+        <p>Once <code>COMMIT</code> returns successfully, the change is permanent.
+        Pull the power cord one millisecond later and the change is still there
+        when the server comes back.</p>
+        <p>The trick is that the change is <em>not</em> necessarily in the data
+        file yet. Writing the actual pages is slow and scattered. Instead the
+        engine appends a compact record of the change to a
+        <span class="term">write-ahead log</span> and forces <em>that</em> to disk
+        before the commit returns.</p>
+        <div class="callout">
+          <h3>Write-ahead logging, in one rule</h3>
+          <p style="margin:0">The log record describing a change reaches stable
+          storage <strong>before</strong> the commit is acknowledged, and before
+          the data page itself is written. On restart, recovery
+          <em>redoes</em> every committed change it finds in the log and
+          <em>undoes</em> every uncommitted one.</p>
+        </div>
+      </div>
+      <div>
+        <div class="fig">
+          <svg viewBox="0 0 540 230" role="img" aria-labelledby="t7 d7">
+            <title id="t7">The commit point on a write-ahead log timeline</title>
+            <desc id="d7">A horizontal timeline. Change records for a
+            transaction are appended to a log buffer, then a commit record is
+            written and the log is forced to disk at a point marked the commit
+            point, after which the client is acknowledged. The data pages are
+            written to the data file later, at an arbitrary time to the right of
+            the commit point.</desc>
+            <line x1="20" y1="112" x2="520" y2="112" stroke="#C9D2E0" stroke-width="2"/>
+            <g font-family="ui-monospace,monospace" font-size="9.5" fill="#00246B">
+              <rect x="28" y="92" width="62" height="40" rx="4" fill="#EAF0FB" stroke="#0033A0" stroke-width="1.8"/>
+              <text x="59" y="108" text-anchor="middle">log: UPD</text>
+              <text x="59" y="122" text-anchor="middle">Enrolled</text>
+              <rect x="98" y="92" width="62" height="40" rx="4" fill="#EAF0FB" stroke="#0033A0" stroke-width="1.8"/>
+              <text x="129" y="108" text-anchor="middle">log: INS</text>
+              <text x="129" y="122" text-anchor="middle">ENROLLED</text>
+              <rect x="168" y="92" width="74" height="40" rx="4" fill="#EAF0FB" stroke="#0033A0" stroke-width="2.6"/>
+              <text x="205" y="108" text-anchor="middle" font-weight="700">log: COMMIT</text>
+              <text x="205" y="122" text-anchor="middle">forced</text>
+            </g>
+            <line x1="250" y1="46" x2="250" y2="178" stroke="#7A2708" stroke-width="2.6" stroke-dasharray="6 4"/>
+            <text x="256" y="58" font-family="system-ui" font-size="11" font-weight="700" fill="#7A2708">commit point</text>
+            <text x="256" y="74" font-family="system-ui" font-size="10" fill="#4A5160">client told &#8220;OK&#8221; only now</text>
+            <g font-family="system-ui" font-size="9.5" fill="#4A5160">
+              <rect x="300" y="92" width="86" height="40" rx="4" fill="#fff" stroke="#C9D2E0" stroke-width="1.8" stroke-dasharray="4 3"/>
+              <text x="343" y="108" text-anchor="middle">data page</text>
+              <text x="343" y="122" text-anchor="middle">written later</text>
+              <rect x="398" y="92" width="86" height="40" rx="4" fill="#fff" stroke="#C9D2E0" stroke-width="1.8" stroke-dasharray="4 3"/>
+              <text x="441" y="108" text-anchor="middle">another page</text>
+              <text x="441" y="122" text-anchor="middle">later still</text>
+            </g>
+            <text x="135" y="162" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#00246B" font-weight="700">sequential log writes &#8212; fast</text>
+            <text x="392" y="162" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#4A5160">scattered page writes &#8212; slow, deferred</text>
+            <text x="270" y="200" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" fill="#7A2708">crash anywhere to the right of the line: the change is recovered</text>
+            <text x="270" y="218" text-anchor="middle" font-family="system-ui" font-size="11" fill="#4A5160">crash to the left: the transaction never happened</text>
+          </svg>
+          <p class="figcap">Durability is bought with one sequential write, not by
+          waiting for the data file.</p>
+        </div>
+        <div class="callout warn">
+          <h3>Durability is a dial too</h3>
+          <p style="margin:0">MySQL's <code>innodb_flush_log_at_trx_commit</code>
+          can be relaxed from 1 to 2 or 0, which stops forcing the log on every
+          commit. Throughput rises sharply and you can lose the last second of
+          committed transactions in a crash. That is a deliberate trade, and it is
+          the D in ACID being partially sold off.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · THE FOUR ANOMALIES -->
+  <section class="slide" data-title="The four things weak isolation lets through" aria-roledescription="slide" aria-label="The four anomalies">
+    <p class="kicker">Naming the failures</p>
+    <h2 class="slide-h" tabindex="-1">What weak isolation lets through</h2>
+    <p class="lead">Four named anomalies. Each one is a pair of transactions and an
+    interleaving; each has a one-line SQL signature you can learn to spot.</p>
+    <table class="inst compact">
+      <caption>A is your transaction; B is somebody else's, running at the same time.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Anomaly</th>
+          <th scope="col">The interleaving</th>
+          <th scope="col">What A sees</th>
+          <th scope="col">Forbidden from</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" class="keycol">Dirty read</th>
+          <td class="mono">B&nbsp;UPDATEs &#8594; A&nbsp;SELECTs &#8594; B&nbsp;ROLLBACKs</td>
+          <td>A value that <em>never existed</em> in any committed state. A acted
+          on a fiction.</td>
+          <td class="mono">READ COMMITTED and up</td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol">Non-repeatable read</th>
+          <td class="mono">A&nbsp;SELECTs &#8594; B&nbsp;UPDATEs+COMMITs &#8594; A&nbsp;SELECTs again</td>
+          <td>The same row, same query, <em>two different values</em> inside one
+          transaction.</td>
+          <td class="mono">REPEATABLE READ and up</td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol">Phantom read</th>
+          <td class="mono">A&nbsp;SELECTs a range &#8594; B&nbsp;INSERTs into it+COMMITs &#8594; A re-SELECTs</td>
+          <td>A <em>new row</em> appearing in a result set A already computed. No
+          row changed &#8212; the population did.</td>
+          <td class="mono">SERIALIZABLE <span style="color:var(--muted)">(and InnoDB's RR, via gap locks)</span></td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol">Lost update</th>
+          <td class="mono">A&nbsp;reads &#8594; B&nbsp;reads &#8594; A&nbsp;writes &#8594; B&nbsp;writes</td>
+          <td>Nothing wrong at all. A's write is silently overwritten as if it
+          never happened &#8212; this is the slide-1 bug.</td>
+          <td class="mono">no level by itself &#8212; needs locking reads</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="two" style="margin-top:12px">
+      <div class="callout">
+        <h3>Read the last row twice</h3>
+        <p style="margin:0">The standard's four levels are defined entirely in
+        terms of the first three anomalies. <strong>Lost update is not on that
+        list</strong>, and raising the isolation level is not, by itself, how you
+        prevent it. Slide 12 is about that gap.</p>
+      </div>
+      <div class="callout warn">
+        <h3>Phantoms versus non-repeatable reads</h3>
+        <p style="margin:0">Same query, different answer &#8212; so what separates
+        them? A non-repeatable read is an <em>existing row changing value</em>. A
+        phantom is a <em>row count changing</em> because rows entered or left the
+        range. Locking a row cannot stop a row that does not exist yet from being
+        inserted; that needs a lock on the <em>gap</em>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · THE ISOLATION LEVELS -->
+  <section class="slide" data-title="The four isolation levels" aria-roledescription="slide" aria-label="The four isolation levels">
+    <p class="kicker">The knob</p>
+    <h2 class="slide-h" tabindex="-1">Four levels, one statement</h2>
+    <p class="sqlline">SET TRANSACTION ISOLATION LEVEL { READ UNCOMMITTED | READ COMMITTED | REPEATABLE READ | SERIALIZABLE };</p>
+    <table class="inst compact" style="margin-top:10px">
+      <caption>&#10003; = the anomaly can happen. &#8212; = the level forbids it. Ordered weakest to strongest.</caption>
+      <thead>
+        <tr>
+          <th scope="col">Level</th>
+          <th scope="col">Dirty read</th>
+          <th scope="col">Non-repeatable</th>
+          <th scope="col">Phantom</th>
+          <th scope="col">What you give up</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" class="keycol mono">READ UNCOMMITTED</th>
+          <td class="no">&#10003;</td><td class="no">&#10003;</td><td class="no">&#10003;</td>
+          <td>Essentially everything. Legitimate uses are approximate reporting
+          over data nobody is allowed to act on.</td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol mono">READ COMMITTED</th>
+          <td class="ok">&#8212;</td><td class="no">&#10003;</td><td class="no">&#10003;</td>
+          <td>Stability within your own transaction. Each statement gets a fresh
+          snapshot. Default on PostgreSQL, Oracle, SQL Server.</td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol mono">REPEATABLE READ</th>
+          <td class="ok">&#8212;</td><td class="ok">&#8212;</td>
+          <td class="no">&#10003;<span style="color:var(--muted)"> *</span></td>
+          <td>Freshness. Your snapshot is fixed at the first read, so the longer
+          you run, the staler you are. <strong>MySQL/InnoDB default.</strong></td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol mono">SERIALIZABLE</th>
+          <td class="ok">&#8212;</td><td class="ok">&#8212;</td><td class="ok">&#8212;</td>
+          <td>Concurrency. Readers now take locks, so you get blocking,
+          deadlocks, and the obligation to retry.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="two" style="margin-top:12px">
+      <div class="callout">
+        <h3>* InnoDB is stronger than the standard requires</h3>
+        <p style="margin:0">The SQL standard permits phantoms at
+        <code>REPEATABLE READ</code>. InnoDB's RR mostly prevents them anyway:
+        plain reads use a fixed snapshot, and locking reads take
+        <span class="term">next-key locks</span> that cover the gaps between index
+        entries. Useful to know, dangerous to rely on when portability
+        matters.</p>
+      </div>
+      <div class="callout warn">
+        <h3>Scope: one statement, two meanings</h3>
+        <p style="margin:0"><code>SET TRANSACTION ISOLATION LEVEL ...</code> sets
+        it for the <em>next</em> transaction only.
+        <code>SET SESSION TRANSACTION ISOLATION LEVEL ...</code> sets it for
+        every subsequent transaction on this connection. Issuing the first one
+        inside an open transaction is an error, not a change &#8212; set it before
+        <code>START TRANSACTION</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · INTERACTIVE DEMONSTRATOR -->
+  <section class="slide" data-title="Demonstrator: one schedule, four isolation levels" aria-roledescription="slide" aria-label="Demonstrator, one schedule at four isolation levels">
+    <p class="kicker">Synthesis &#183; interactive</p>
+    <h2 class="slide-h" tabindex="-1">One schedule, four levels</h2>
+    <p>The same eight operations in the same order. Pick a level, then step. Watch
+    what A's three identical <code>SELECT</code>s return.</p>
+    <div class="hl-controls" role="group" aria-label="Isolation level">
+      <span style="font-size:.85rem;color:var(--muted);font-weight:600">Level:</span>
+      <button class="chip" id="lv-ru" type="button" aria-pressed="false">READ UNCOMMITTED</button>
+      <button class="chip" id="lv-rc" type="button" aria-pressed="false">READ COMMITTED</button>
+      <button class="chip" id="lv-rr" type="button" aria-pressed="true">REPEATABLE READ</button>
+      <button class="chip" id="lv-se" type="button" aria-pressed="false">SERIALIZABLE</button>
+    </div>
+    <div class="hl-controls" role="group" aria-label="Schedule stepper controls">
+      <button class="btn-s" id="tx-prev" type="button">&#8249; Back</button>
+      <button class="btn-s" id="tx-next" type="button">Step &#8250;</button>
+      <button class="btn-s ghost" id="tx-reset" type="button">Reset</button>
+      <span class="step-tag" id="tx-tag" aria-hidden="true">Step 0 / 8 &#183; Ready</span>
+    </div>
+    <p id="tx-desc" class="live-desc" role="status" aria-live="polite">Isolation
+    level REPEATABLE READ, the MySQL default. COURSE 'CS410' holds Capacity 30 and
+    Enrolled 29 &#8212; one seat left. Nothing has run yet.</p>
+    <div class="demo">
+      <div class="sessbox">
+        <h3>The schedule <span class="sub">&#183; A and B both want the last seat</span></h3>
+        <table class="sched">
+          <thead><tr>
+            <th scope="col" style="width:2.2em">#</th>
+            <th scope="col">Who</th>
+            <th scope="col">Statement</th>
+            <th scope="col">Result</th>
+          </tr></thead>
+          <tbody id="tx-rows">
+            <tr data-step="1"><th scope="row">1</th><td class="who a">A</td><td class="sql">SET TRANSACTION ISOLATION LEVEL &hellip;;<br>START TRANSACTION;</td><td class="res" id="r1"></td></tr>
+            <tr data-step="2"><th scope="row">2</th><td class="who a">A</td><td class="sql">SELECT Enrolled FROM COURSE<br>&nbsp;WHERE CourseID='CS410';</td><td class="res" id="r2"></td></tr>
+            <tr data-step="3"><th scope="row">3</th><td class="who b">B</td><td class="sql">START TRANSACTION;</td><td class="res" id="r3"></td></tr>
+            <tr data-step="4"><th scope="row">4</th><td class="who b">B</td><td class="sql">UPDATE COURSE SET Enrolled = Enrolled + 1<br>&nbsp;WHERE CourseID='CS410';</td><td class="res" id="r4"></td></tr>
+            <tr data-step="5"><th scope="row">5</th><td class="who a">A</td><td class="sql">SELECT Enrolled FROM COURSE<br>&nbsp;WHERE CourseID='CS410';</td><td class="res" id="r5"></td></tr>
+            <tr data-step="6"><th scope="row">6</th><td class="who b">B</td><td class="sql">COMMIT;</td><td class="res" id="r6"></td></tr>
+            <tr data-step="7"><th scope="row">7</th><td class="who a">A</td><td class="sql">SELECT Enrolled FROM COURSE<br>&nbsp;WHERE CourseID='CS410';</td><td class="res" id="r7"></td></tr>
+            <tr data-step="8"><th scope="row">8</th><td class="who a">A</td><td class="sql">UPDATE COURSE SET Enrolled = Enrolled + 1<br>&nbsp;WHERE CourseID='CS410';<br>COMMIT;</td><td class="res" id="r8"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="rowstate">
+          <h3>COURSE 'CS410'</h3>
+          <span class="bigval" id="tx-val">29</span>
+          <span class="valcap" id="tx-valcap">committed Enrolled &#183; capacity 30</span>
+          <p style="margin:9px 0 0;font-size:.84rem;color:var(--muted)">A's last read:
+          <strong id="tx-lastread" style="font-family:var(--mono);color:var(--blue-ink)">&#8212;</strong></p>
+        </div>
+        <div class="verdict" id="tx-verdict">
+          <strong>Outcome:</strong> step through to the end to see whether the last
+          seat was sold once or twice.
+        </div>
+      </div>
+    </div>
+    <p class="figcap">Without JavaScript, or in print, the next slide tabulates all
+    four levels in full.</p>
+  </section>
+
+  <!-- 11 · THE FULL TRACE (print / no-JS path) -->
+  <section class="slide" data-title="The same schedule at all four levels, tabulated" aria-roledescription="slide" aria-label="The same schedule at all four levels">
+    <p class="kicker">Reference &#183; the same eight steps in writing</p>
+    <h2 class="slide-h" tabindex="-1">All four levels, side by side</h2>
+    <table class="inst trace">
+      <caption>COURSE 'CS410' starts at Capacity 30, Enrolled 29. A and B each try to take the last seat. Columns are the isolation level of transaction&nbsp;A.</caption>
+      <thead>
+        <tr>
+          <th scope="col" style="width:2em">#</th>
+          <th scope="col" style="width:2.4em">Who</th>
+          <th scope="col">Statement</th>
+          <th scope="col">READ UNCOMMITTED</th>
+          <th scope="col">READ COMMITTED</th>
+          <th scope="col">REPEATABLE READ</th>
+          <th scope="col">SERIALIZABLE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">1</th><td>A</td><td class="mono">START TRANSACTION</td>
+          <td>open</td><td>open</td><td>open</td><td>open</td>
+        </tr>
+        <tr>
+          <th scope="row">2</th><td>A</td><td class="mono">SELECT Enrolled</td>
+          <td class="mono">29</td><td class="mono">29</td>
+          <td class="mono">29 <span style="color:var(--muted)">(snapshot fixed here)</span></td>
+          <td class="mono">29 <span style="color:var(--muted)">(+ shared lock on the row)</span></td>
+        </tr>
+        <tr>
+          <th scope="row">3</th><td>B</td><td class="mono">START TRANSACTION</td>
+          <td>open</td><td>open</td><td>open</td><td>open</td>
+        </tr>
+        <tr>
+          <th scope="row">4</th><td>B</td><td class="mono">UPDATE &hellip; Enrolled+1</td>
+          <td>1 row, uncommitted</td><td>1 row, uncommitted</td><td>1 row, uncommitted</td>
+          <td class="no">blocks &#8212; waits for A's shared lock</td>
+        </tr>
+        <tr class="is-new">
+          <th scope="row">5</th><td>A</td><td class="mono">SELECT Enrolled</td>
+          <td class="no">30 &#8212; dirty read</td><td class="mono">29</td><td class="mono">29</td><td class="mono">29</td>
+        </tr>
+        <tr>
+          <th scope="row">6</th><td>B</td><td class="mono">COMMIT</td>
+          <td>committed</td><td>committed</td><td>committed</td>
+          <td class="no">cannot run &#8212; B is still blocked at step 4</td>
+        </tr>
+        <tr class="is-new">
+          <th scope="row">7</th><td>A</td><td class="mono">SELECT Enrolled</td>
+          <td class="mono">30</td>
+          <td class="no">30 &#8212; non-repeatable read</td>
+          <td class="ok">29 &#8212; stable, but now stale</td>
+          <td class="mono">29</td>
+        </tr>
+        <tr class="is-new">
+          <th scope="row">8</th><td>A</td><td class="mono">UPDATE &hellip; Enrolled+1; COMMIT</td>
+          <td class="no">31</td><td class="no">31</td>
+          <td class="no">31 &#8212; the UPDATE reads the latest committed row, not A's snapshot</td>
+          <td class="ok">ERROR 1213 deadlock &#8212; one transaction is rolled back</td>
+        </tr>
+        <tr>
+          <th scope="row" colspan="3" style="text-align:right">Final Enrolled, capacity 30 &#8594;</th>
+          <td class="no mono">31 &#183; oversold</td><td class="no mono">31 &#183; oversold</td>
+          <td class="no mono">31 &#183; oversold</td>
+          <td class="ok mono">30 &#183; correct</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout warn">
+      <h3>The lesson of the third column</h3>
+      <p style="margin:0">REPEATABLE READ did its job perfectly &#8212; A's reads
+      were stable all the way through &#8212; and the outcome is still wrong.
+      <strong>Stable reads are not the same as a correct decision.</strong> A
+      decided &#8220;a seat is free&#8221; from a snapshot that had already stopped
+      being true, and the engine let A write anyway, because the
+      <code>UPDATE</code> in step 8 is a locking read of the <em>current</em>
+      row.</p>
+    </div>
+  </section>
+
+  <!-- 12 · LOST UPDATE AND THE FIX -->
+  <section class="slide" data-title="Fixing it: move the decision into the statement, or lock the read" aria-roledescription="slide" aria-label="Fixing the lost update">
+    <p class="kicker">The payoff</p>
+    <h2 class="slide-h" tabindex="-1">Two ways to actually fix it</h2>
+    <p class="lead">The bug is a <strong>read-modify-write</strong> whose decision
+    was made outside the database. There are two honest repairs, and the first one
+    is better.</p>
+    <div class="two">
+      <div>
+        <h3 style="font-family:var(--serif);color:var(--blue-ink);margin:0 0 6px;font-size:1.1rem">Fix 1 &#183; Make the check part of the write</h3>
+        <div class="code"><span class="kw">UPDATE</span> COURSE
+   <span class="kw">SET</span> Enrolled = Enrolled + 1
+ <span class="kw">WHERE</span> CourseID = 'CS410'
+   <span class="kw">AND</span> Enrolled &lt; Capacity;        <span class="cm">-- the decision</span>
+
+<span class="cm">-- then: did it happen?</span>
+<span class="kw">SELECT</span> ROW_COUNT();   <span class="cm">-- 1 = you got a seat, 0 = full</span></div>
+        <p>One statement reads, decides and writes while holding the row lock. The
+        second session's identical statement finds <code>Enrolled &lt; Capacity</code>
+        false and changes zero rows. Nobody oversells anything, at any isolation
+        level, with no blocking beyond the row lock the write needed anyway.</p>
+        <div class="callout">
+          <h3>Why this is the better fix</h3>
+          <p style="margin:0">The rule lives where the data lives. There is no
+          window between the check and the write for anyone to slip into, because
+          there is no gap to slip into &#8212; it is one statement.</p>
+        </div>
+      </div>
+      <div>
+        <h3 style="font-family:var(--serif);color:var(--blue-ink);margin:0 0 6px;font-size:1.1rem">Fix 2 &#183; Lock the row when you read it</h3>
+        <div class="code"><span class="kw">START TRANSACTION</span>;
+  <span class="kw">SELECT</span> Enrolled, Capacity <span class="kw">FROM</span> COURSE
+   <span class="kw">WHERE</span> CourseID = 'CS410'
+   <span class="kw">FOR UPDATE</span>;                  <span class="cm">-- exclusive, held to COMMIT</span>
+
+  <span class="cm">-- application decides here, safely</span>
+
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled + 1
+   <span class="kw">WHERE</span> CourseID = 'CS410';
+<span class="kw">COMMIT</span>;</div>
+        <p><code>FOR UPDATE</code> turns a plain read into a
+        <span class="term">locking read</span>: it reads the current committed row
+        and holds an exclusive lock until the transaction ends. B's identical
+        <code>SELECT ... FOR UPDATE</code> waits at the door until A commits, then
+        reads 30 and correctly refuses.</p>
+        <div class="callout warn">
+          <h3>Use it when fix 1 cannot apply</h3>
+          <p style="margin:0">Necessary when the decision genuinely needs several
+          rows, or a round trip to the application. The cost is a serialization
+          point: every registration for this course now queues behind the lock, so
+          keep the transaction short. <code>FOR SHARE</code> (older syntax:
+          <code>LOCK IN SHARE MODE</code>) is the read-only sibling &#8212; it lets
+          other readers in but blocks writers.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · DEADLOCK -->
+  <section class="slide" data-title="Deadlock is an error code, not a bug" aria-roledescription="slide" aria-label="Deadlock is an error code, not a bug">
+    <p class="kicker">The price of locking</p>
+    <h2 class="slide-h" tabindex="-1">Deadlock is an error code,<br>not a bug</h2>
+    <div class="two">
+      <div>
+        <p>Two transactions each hold a lock the other one needs. Neither can
+        proceed and neither will give up. The engine detects the cycle and
+        <strong>chooses a victim</strong> &#8212; InnoDB picks the transaction that
+        has changed the fewest rows, rolls it back entirely, and returns:</p>
+        <div class="code tight">ERROR 1213 (40001): Deadlock found when trying to
+get lock; try restarting transaction</div>
+        <p>That error is not a malfunction. It is the database telling you it
+        preserved correctness by sacrificing one of you, and the correct response
+        is to run the whole transaction again.</p>
+        <div class="code"><span class="cm">-- the shape every write path needs</span>
+<span class="kw">for</span> attempt <span class="kw">in</span> 1..3:
+    <span class="kw">try</span>:
+        START TRANSACTION
+        ... the work ...
+        COMMIT
+        <span class="kw">break</span>
+    <span class="kw">except</span> deadlock <span class="kw">or</span> lock_timeout:
+        ROLLBACK; sleep(jitter); <span class="kw">continue</span></div>
+      </div>
+      <div>
+        <div class="fig">
+          <svg viewBox="0 0 480 190" role="img" aria-labelledby="t13 d13">
+            <title id="t13">A two-transaction wait-for cycle</title>
+            <desc id="d13">Transaction A holds a lock on the CS410 row and
+            waits for the CS452 row. Transaction B holds the CS452 row and waits
+            for CS410. Two arrows form a closed cycle between them, labeled as
+            the condition the deadlock detector looks for.</desc>
+            <defs>
+              <marker id="dh" viewBox="0 0 10 10" refX="9" refY="5"
+                      markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A2708"/>
+              </marker>
+            </defs>
+            <rect x="24" y="52" width="130" height="58" rx="7" fill="#EAF0FB" stroke="#0033A0" stroke-width="2.3"/>
+            <text x="89" y="76" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700" fill="#00246B">Transaction A</text>
+            <text x="89" y="94" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#00246B">holds CS410</text>
+            <rect x="326" y="52" width="130" height="58" rx="7" fill="#FBF0EC" stroke="#7A2708" stroke-width="2.3"/>
+            <text x="391" y="76" text-anchor="middle" font-family="system-ui" font-size="12" font-weight="700" fill="#7A2708">Transaction B</text>
+            <text x="391" y="94" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10" fill="#7A2708">holds CS452</text>
+            <path d="M158 68 Q 240 34 322 68" fill="none" stroke="#7A2708" stroke-width="2" marker-end="url(#dh)"/>
+            <text x="240" y="32" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#4A5160">A waits for CS452</text>
+            <path d="M322 96 Q 240 130 158 96" fill="none" stroke="#7A2708" stroke-width="2" marker-end="url(#dh)"/>
+            <text x="240" y="146" text-anchor="middle" font-family="system-ui" font-size="10.5" fill="#4A5160">B waits for CS410</text>
+            <text x="240" y="172" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" fill="#7A2708">a cycle in the wait-for graph</text>
+          </svg>
+        </div>
+        <div class="callout">
+          <h3>Two different errors, two different recoveries</h3>
+          <p style="margin:0"><strong>1213, deadlock:</strong> a cycle was found,
+          and your whole transaction is already rolled back. Retry it.<br>
+          <strong>1205, lock wait timeout:</strong> no cycle &#8212; somebody just
+          held a lock longer than <code>innodb_lock_wait_timeout</code> (50 seconds
+          by default). By default only the <em>statement</em> is rolled back, so
+          your transaction is still open and must be dealt with
+          deliberately.</p>
+        </div>
+        <div class="callout warn">
+          <h3>Cutting the rate down</h3>
+          <p style="margin:0">Touch rows in a <strong>consistent order</strong>
+          everywhere in the codebase &#8212; sort by primary key before you update a
+          batch and most cycles become impossible. Then keep transactions short,
+          and index the columns your <code>WHERE</code> clauses lock, so the engine
+          locks a row instead of a range.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 · CONSISTENCY AS BACKSTOP -->
+  <section class="slide" data-title="Where C and I meet: let the constraint catch you" aria-roledescription="slide" aria-label="Where consistency and isolation meet">
+    <p class="kicker">The two letters working together</p>
+    <h2 class="slide-h" tabindex="-1">Let the constraint catch you</h2>
+    <div class="two">
+      <div>
+        <p>Go back to the oversold course. Suppose nobody had thought about
+        isolation at all, but the schema had said:</p>
+        <div class="sqlline">CHECK (Enrolled &lt;= Capacity)</div>
+        <p>Then A's step-8 <code>UPDATE</code> does not quietly write 31. It
+        fails:</p>
+        <div class="code tight">ERROR 3819 (HY000): Check constraint
+'course_chk_2' is violated.</div>
+        <p>The transaction aborts, atomicity takes the enrollment row away with it,
+        and the worst outcome is one student seeing an error instead of thirty-one
+        students in a thirty-seat room.</p>
+        <div class="callout">
+          <h3>The design rule</h3>
+          <p style="margin:0">Declare every invariant you can express.
+          Isolation decides <em>whether</em> concurrent transactions interleave
+          badly; constraints decide <em>what happens</em> when they do. The first
+          is a probability, the second is a guarantee.</p>
+        </div>
+      </div>
+      <div>
+        <div class="callout warn">
+          <h3>What a constraint cannot save you from</h3>
+          <p style="margin:0">A <code>CHECK</code> is evaluated per row, per
+          statement. An invariant spanning several rows &#8212; &#8220;no student
+          holds two courses in the same time slot,&#8221; &#8220;the sum of
+          allocations equals the gift amount&#8221; &#8212; cannot be written as a
+          row-level <code>CHECK</code>. Those are exactly the cases where
+          <strong>write skew</strong> bites: two transactions each read a
+          consistent state, each make a change that is individually legal, and
+          together they break the invariant. No <code>CHECK</code> sees it, and
+          only <code>SERIALIZABLE</code> or an explicit locking read prevents
+          it.</p>
+        </div>
+        <table class="inst compact">
+          <caption>Which tool stops which failure.</caption>
+          <thead><tr><th scope="col">Failure</th><th scope="col">Stopped by</th></tr></thead>
+          <tbody>
+            <tr><td>Half a transaction applied</td><td class="mono">atomicity &#8212; free</td></tr>
+            <tr><td>Row-level rule broken</td><td class="mono">CHECK / FK / UNIQUE</td></tr>
+            <tr><td>Reading uncommitted data</td><td class="mono">READ COMMITTED</td></tr>
+            <tr><td>Value changing mid-transaction</td><td class="mono">REPEATABLE READ</td></tr>
+            <tr><td>Rows appearing in a range</td><td class="mono">SERIALIZABLE / gap locks</td></tr>
+            <tr><td>Lost update</td><td class="mono">conditional UPDATE, or FOR UPDATE</td></tr>
+            <tr><td>Multi-row invariant (write skew)</td><td class="mono">SERIALIZABLE / FOR UPDATE</td></tr>
+            <tr><td>Losing committed work in a crash</td><td class="mono">durability &#8212; free</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · ANTI-PATTERNS -->
+  <section class="slide" data-title="What a transaction costs, and four ways to waste it" aria-roledescription="slide" aria-label="What a transaction costs">
+    <p class="kicker">Practice</p>
+    <h2 class="slide-h" tabindex="-1">What an open transaction costs</h2>
+    <p class="lead">An open transaction holds locks and pins old row versions. Both
+    of those are shared resources, so the single most useful habit is to
+    <strong>open late and commit early</strong>.</p>
+    <table class="inst compact">
+      <caption>Four habits that turn a correct transaction into an outage.</caption>
+      <thead>
+        <tr><th scope="col">Anti-pattern</th><th scope="col">What goes wrong</th><th scope="col">Instead</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" class="keycol">User think-time inside the transaction</th>
+          <td>You open a transaction, lock the course row, then render a
+          confirmation page and wait for a human to click. The row is locked for
+          as long as they are at lunch.</td>
+          <td>Read without a lock, let the user decide, then open a short
+          transaction and re-check with a conditional <code>UPDATE</code>.</td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol">&#8220;Idle in transaction&#8221;</th>
+          <td>A connection left mid-transaction by an exception path. In MVCC
+          engines the old row versions it might still read cannot be purged, so
+          undo space grows without bound.</td>
+          <td>Always close the transaction on <em>every</em> path, success or
+          failure. Commit or roll back in a <code>finally</code> block.</td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol">The million-row single transaction</th>
+          <td>One transaction updating everything takes a vast number of locks,
+          generates enormous undo, and if it fails at 99% the rollback takes
+          longer than the work did.</td>
+          <td>Batch it &#8212; a few thousand rows per transaction, keyed so it can
+          resume. Give up strict all-or-nothing deliberately, not by accident.</td>
+        </tr>
+        <tr>
+          <th scope="row" class="keycol">Reaching outside the database</th>
+          <td>Sending email or calling a payment API from inside the transaction.
+          The call cannot be rolled back, and its latency is now your lock
+          duration.</td>
+          <td>Commit first, then act &#8212; or record the intent in a table and let
+          a separate worker perform the side effect.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <h3>The one-line version</h3>
+      <p style="margin:0">A transaction is a <em>claim on shared state</em>, not a
+      scope for your business logic. Put only the statements that must succeed or
+      fail together inside it, and nothing else &#8212; no waiting, no thinking, no
+      network.</p>
+    </div>
+  </section>
+
+  <!-- 16 · DONE RIGHT -->
+  <section class="slide" data-title="The registration transaction, done right" aria-roledescription="slide" aria-label="The registration transaction done right">
+    <p class="kicker">Putting all four letters to work</p>
+    <h2 class="slide-h" tabindex="-1">The registration transaction,<br>done right</h2>
+    <div class="two">
+      <div>
+        <div class="code tight"><span class="cm">-- schema: C is declared once, and enforced forever</span>
+<span class="kw">ALTER TABLE</span> COURSE
+  <span class="kw">ADD CONSTRAINT</span> seats <span class="kw">CHECK</span> (Enrolled &lt;= Capacity);
+
+<span class="cm">-- the operation: short, ordered, all-or-nothing</span>
+<span class="kw">START TRANSACTION</span>;
+
+  <span class="kw">UPDATE</span> COURSE
+     <span class="kw">SET</span> Enrolled = Enrolled + 1
+   <span class="kw">WHERE</span> CourseID = 'CS410'
+     <span class="kw">AND</span> Enrolled &lt; Capacity;
+  <span class="cm">-- ROW_COUNT() = 0  -&gt;  ROLLBACK; tell the student "full"</span>
+
+  <span class="kw">INSERT INTO</span> ENROLLED_IN (StudentID, CourseID, Grade)
+  <span class="kw">VALUES</span> ('S1009', 'CS410', <span class="kw">NULL</span>);
+
+  <span class="kw">UPDATE</span> STUDENT
+     <span class="kw">SET</span> Credits = Credits + 3
+   <span class="kw">WHERE</span> StudentID = 'S1009';
+
+<span class="kw">COMMIT</span>;</div>
+        <p class="figcap">Default isolation level. No explicit locks. No retry
+        needed for correctness &#8212; only for deadlocks, which this ordering makes
+        rare.</p>
+      </div>
+      <div>
+        <div class="callout">
+          <h3>Account for each letter</h3>
+          <ul style="margin:0">
+            <li><strong>A</strong> &#8212; all three statements are inside one
+            <code>START TRANSACTION</code> / <code>COMMIT</code> pair, so a failure
+            anywhere leaves the seat count, the enrollment and the credit total
+            all untouched.</li>
+            <li><strong>C</strong> &#8212; the <code>CHECK</code> plus the foreign
+            keys on <code>ENROLLED_IN</code> make &#8220;no overbooking&#8221; and
+            &#8220;no orphan enrollment&#8221; properties of the database, not of
+            this code.</li>
+            <li><strong>I</strong> &#8212; the decision
+            (<code>Enrolled &lt; Capacity</code>) sits inside the writing
+            statement, so no concurrent session can interleave between the check
+            and the write.</li>
+            <li><strong>D</strong> &#8212; once <code>COMMIT</code> returns, the
+            student is registered even if the machine dies in the next
+            millisecond.</li>
+          </ul>
+        </div>
+        <div class="callout warn">
+          <h3>One thing still missing</h3>
+          <p style="margin:0">Nothing here stops the same student registering
+          twice. That is not an isolation problem &#8212; it is a missing
+          <code>PRIMARY KEY (StudentID, CourseID)</code> on
+          <code>ENROLLED_IN</code>. The second attempt then fails with a duplicate
+          key error, and atomicity rolls the seat count back. Worth noticing how
+          often &#8220;concurrency bug&#8221; turns out to mean &#8220;undeclared
+          constraint.&#8221;</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 17 · RECAP -->
+  <section class="slide" data-title="Recap and what's next" aria-roledescription="slide" aria-label="Recap and what's next">
+    <p class="kicker">Wrap-up</p>
+    <h2 class="slide-h" tabindex="-1">Recap &amp; what's next</h2>
+    <div class="two">
+      <div>
+        <h3 style="font-family:var(--serif);color:var(--blue-ink);margin:0 0 6px">Today</h3>
+        <ul>
+          <li>A transaction is one unit of work, bounded by
+          <code>START TRANSACTION</code> and exactly one of <code>COMMIT</code> or
+          <code>ROLLBACK</code>. On autocommit, every statement is its own.</li>
+          <li><strong>A</strong>tomicity and <strong>D</strong>urability come free
+          from the undo and redo logs. <strong>C</strong>onsistency enforces only
+          what you declared in the schema.</li>
+          <li><strong>I</strong>solation is the one you choose, in one statement,
+          from four levels &#8212; and each level is defined by which of the three
+          read anomalies it forbids.</li>
+          <li>Lost update is on none of those lists. Prevent it by putting the
+          decision inside the <code>UPDATE</code>, or by reading
+          <code>FOR UPDATE</code>.</li>
+          <li>Deadlock is an expected error code with a known response: roll back
+          and retry the whole transaction.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="callout">
+          <h3>Check yourself</h3>
+          <ol style="margin:0">
+            <li>A runs at <code>REPEATABLE READ</code> and reads
+            <code>Enrolled = 29</code> twice, ten minutes apart, with B committing
+            a change in between. Which value does the second read return, and is
+            that the right answer?</li>
+            <li>Why can no isolation level, on its own, prevent a lost update?</li>
+            <li>You see <code>SELECT COUNT(*)</code> over the same
+            <code>WHERE</code> clause return 14 then 15 inside one transaction.
+            Which anomaly is that, and which level forbids it?</li>
+            <li>A transaction commits, and the data page it modified has not been
+            written to the data file. The server loses power. Explain why the
+            change is not lost.</li>
+            <li>Give one invariant over the UNIVERSITY schema that a
+            <code>CHECK</code> constraint cannot express, and say what you would
+            use instead.</li>
+          </ol>
+        </div>
+        <div class="callout warn">
+          <h3>Next</h3>
+          <p style="margin:0">Concurrency control mechanisms from the inside:
+          two-phase locking and why it guarantees serializability, conflict
+          serializability and precedence graphs, then timestamp ordering and
+          multiversion schemes. After that, recovery &#8212; what the log actually
+          replays after a crash.</p>
+        </div>
+        <p class="figcap">Worksheet: classify the anomalies, repair three broken
+        transactions, and trace a schedule at two levels. CS&nbsp;510 addendum adds
+        conflict serializability.</p>
+      </div>
+    </div>
+  </section>
+
+  </div><!-- /deck -->
+
+  <div class="deck-chrome">
+    <div class="bar"><div class="bar-fill" id="deck-bar-fill"></div></div>
+    <div class="nav">
+      <button class="btn" id="prev" type="button">&#8249; Previous</button>
+      <span class="counter" id="deck-counter" aria-hidden="true">1 / 17</span>
+      <button class="btn" id="next" type="button">Next &#8250;</button>
+    </div>
+    <p class="hint">Move with the arrow keys, or Previous / Next. Home and End jump to the ends.</p>
+    <p class="vh" id="deck-status" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  root.classList.add('js');
+
+  var slides  = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total   = slides.length;
+  var idx     = 0;
+  var counter = document.getElementById('deck-counter');
+  var status  = document.getElementById('deck-status');
+  var fill    = document.getElementById('deck-bar-fill');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+
+  function clamp(n){ return Math.max(0, Math.min(total - 1, n)); }
+
+  function render(n, moveFocus){
+    idx = clamp(n);
+    for (var i = 0; i < total; i++){
+      var active = (i === idx);
+      slides[i].classList.toggle('is-active', active);
+      if (active){ slides[i].removeAttribute('hidden'); }
+      else { slides[i].setAttribute('hidden', ''); }
+    }
+    var title = slides[idx].getAttribute('data-title') || ('Slide ' + (idx + 1));
+    if (counter) counter.textContent = (idx + 1) + ' / ' + total;
+    if (fill) fill.style.width = (((idx + 1) / total) * 100) + '%';
+    if (prevBtn) prevBtn.disabled = (idx === 0);
+    if (nextBtn) nextBtn.disabled = (idx === total - 1);
+    if (status) status.textContent = 'Slide ' + (idx + 1) + ' of ' + total + ': ' + title;
+    if (window.history && history.replaceState){
+      history.replaceState(null, '', '#s' + (idx + 1));
+    }
+    if (moveFocus){
+      var h = slides[idx].querySelector('.slide-h');
+      if (h) h.focus();
+    }
+  }
+
+  if (prevBtn) prevBtn.addEventListener('click', function(){ render(idx - 1, true); });
+  if (nextBtn) nextBtn.addEventListener('click', function(){ render(idx + 1, true); });
+
+  document.addEventListener('keydown', function(e){
+    var t = e.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) &&
+        (e.key === ' ' || e.key === 'Enter')) return;
+    switch (e.key){
+      case 'ArrowRight': case 'PageDown': render(idx + 1, true); e.preventDefault(); break;
+      case 'ArrowLeft':  case 'PageUp':   render(idx - 1, true); e.preventDefault(); break;
+      case 'Home': render(0, true); e.preventDefault(); break;
+      case 'End':  render(total - 1, true); e.preventDefault(); break;
+    }
+  });
+
+  // ---- isolation-level schedule stepper ----------------------------------
+  var rowsEl    = document.getElementById('tx-rows');
+  var descEl    = document.getElementById('tx-desc');
+  var tagEl     = document.getElementById('tx-tag');
+  var valEl     = document.getElementById('tx-val');
+  var valcapEl  = document.getElementById('tx-valcap');
+  var lastEl    = document.getElementById('tx-lastread');
+  var verdictEl = document.getElementById('tx-verdict');
+  var txNext    = document.getElementById('tx-next');
+  var txPrev    = document.getElementById('tx-prev');
+  var txReset   = document.getElementById('tx-reset');
+
+  if (rowsEl && txNext){
+    var CAP = 30;
+    var LV = {
+      ru: {
+        name: 'READ UNCOMMITTED',
+        intro: 'Isolation level READ UNCOMMITTED. A will be able to see changes other sessions have not committed. COURSE ‘CS410’ holds Capacity 30, Enrolled 29.',
+        verdict: { bad:true, text:'Final Enrolled = 31 against a capacity of 30. Oversold — and A reached its decision from a value B had not committed, which B was free to throw away.' },
+        steps: [
+          { res:'open', val:29, read:'—',
+            desc:'A opens a transaction at READ UNCOMMITTED. Nothing is locked and nothing is hidden from it.' },
+          { res:'29', val:29, read:'29',
+            desc:'A reads Enrolled = 29. Capacity is 30, so A concludes that a seat is free.' },
+          { res:'open', val:29, read:'29',
+            desc:'B opens its own transaction. B is registering a different student into the same course.' },
+          { res:'1 row', val:29, cap:'committed 29 · uncommitted 30', read:'29',
+            desc:'B increments Enrolled. The row now reads 30, but B has not committed, so this value is provisional — a ROLLBACK would erase it.' },
+          { res:'30', badge:'wrong', bword:'dirty read', val:29, cap:'committed 29 · uncommitted 30', read:'30',
+            desc:'A re-reads and sees 30. This is a dirty read: the value exists in no committed state of the database. If B rolled back now, A would have acted on a number that was never true.' },
+          { res:'committed', val:30, read:'30',
+            desc:'B commits. The value A read by accident has now become true. Luck is not a correctness argument.' },
+          { res:'30', val:30, read:'30',
+            desc:'A reads a third time and gets 30. One transaction, one query, two different answers so far.' },
+          { res:'31', badge:'wrong', bword:'oversold', val:31, read:'30',
+            desc:'A adds one to the current row. Enrolled becomes 31 against a capacity of 30. No error is raised, because no constraint was declared and no lock was held.' }
+        ]
+      },
+      rc: {
+        name: 'READ COMMITTED',
+        intro: 'Isolation level READ COMMITTED — the default on PostgreSQL, Oracle and SQL Server. Each statement sees only committed data, as of the moment that statement runs.',
+        verdict: { bad:true, text:'Final Enrolled = 31. The dirty read is gone, and the course is still oversold. Forbidding one anomaly fixed one symptom.' },
+        steps: [
+          { res:'open', val:29, read:'—',
+            desc:'A opens at READ COMMITTED. Every statement it runs will take a fresh snapshot of committed data.' },
+          { res:'29', val:29, read:'29',
+            desc:'A reads Enrolled = 29 and concludes that a seat is free.' },
+          { res:'open', val:29, read:'29',
+            desc:'B opens its own transaction, after the same seat.' },
+          { res:'1 row', val:29, cap:'committed 29 · uncommitted 30', read:'29',
+            desc:'B increments Enrolled to 30 and holds an exclusive lock on the row, but has not committed.' },
+          { res:'29', badge:'good', bword:'no dirty read', val:29, cap:'committed 29 · uncommitted 30', read:'29',
+            desc:'A re-reads and still sees 29. B’s uncommitted change is invisible — this is exactly what READ COMMITTED forbids, and it is working.' },
+          { res:'committed', val:30, read:'29',
+            desc:'B commits. The committed value is now 30.' },
+          { res:'30', badge:'wrong', bword:'non-repeatable read', val:30, read:'30',
+            desc:'A runs the identical SELECT and gets 30. Same query, same transaction, a different answer: a non-repeatable read. READ COMMITTED permits it, because each statement re-snapshots.' },
+          { res:'31', badge:'wrong', bword:'oversold', val:31, read:'30',
+            desc:'A increments anyway. Enrolled becomes 31. A’s decision was made at step 2 and was already obsolete by step 6.' }
+        ]
+      },
+      rr: {
+        name: 'REPEATABLE READ',
+        intro: 'Isolation level REPEATABLE READ — the MySQL and InnoDB default. A’s snapshot is fixed at its first read and held until it commits.',
+        verdict: { bad:true, text:'Final Enrolled = 31. Every read A made was stable and consistent, and the outcome is still wrong. This is the lost-update gap: the level protects your reads, not your decision.' },
+        steps: [
+          { res:'open', val:29, read:'—',
+            desc:'A opens at REPEATABLE READ. No snapshot exists yet — it will be established by A’s first read.' },
+          { res:'29', val:29, read:'29',
+            desc:'A reads Enrolled = 29. The snapshot is now frozen at this instant: every later plain SELECT in A will see the database exactly as it is right now.' },
+          { res:'open', val:29, read:'29',
+            desc:'B opens its own transaction, after the same seat.' },
+          { res:'1 row', val:29, cap:'committed 29 · uncommitted 30', read:'29',
+            desc:'B increments Enrolled to 30, uncommitted, holding an exclusive row lock.' },
+          { res:'29', badge:'good', bword:'no dirty read', val:29, cap:'committed 29 · uncommitted 30', read:'29',
+            desc:'A re-reads 29. Correct here and at READ COMMITTED alike — uncommitted data stays invisible.' },
+          { res:'committed', val:30, read:'29',
+            desc:'B commits. The committed value is now 30, and A’s snapshot still says 29.' },
+          { res:'29', badge:'good', bword:'repeatable', val:30, read:'29',
+            desc:'A runs the identical SELECT and gets 29 again. The read is repeatable, exactly as promised. Notice precisely what that buys: a value that is stable, and no longer true.' },
+          { res:'31', badge:'wrong', bword:'oversold', val:31, read:'29',
+            desc:'A’s UPDATE is a locking read of the current row, not of A’s snapshot. It takes the committed 30 and writes 31. REPEATABLE READ kept A’s reads consistent and did nothing whatever for A’s decision.' }
+        ]
+      },
+      se: {
+        name: 'SERIALIZABLE',
+        intro: 'Isolation level SERIALIZABLE. On InnoDB this silently converts A’s plain SELECTs into locking reads — SELECT … FOR SHARE — so A’s reads take locks that other sessions must respect.',
+        verdict: { bad:false, text:'Final Enrolled = 30. The last seat was sold exactly once. The price: one transaction was rolled back and had to be retried — which is only safe if your code actually retries.' },
+        steps: [
+          { res:'open', val:29, read:'—',
+            desc:'A opens at SERIALIZABLE. From here, even its reads will acquire shared locks.' },
+          { res:'29 + S lock', val:29, read:'29',
+            desc:'A reads Enrolled = 29 and holds a shared lock on the CS410 row until it commits. B may read that row, but may not change it.' },
+          { res:'open', val:29, read:'29',
+            desc:'B opens its own transaction, after the same seat.' },
+          { res:'blocks', badge:'block', bword:'waiting on A', val:29, read:'29',
+            desc:'B’s UPDATE needs an exclusive lock on a row A holds a shared lock on, so B stops and waits. The schedule can no longer run as written — which is the point: the engine has serialized the two transactions by force.' },
+          { res:'29', val:29, read:'29',
+            desc:'A re-reads 29. B is still parked at step 4, holding nothing and going nowhere.' },
+          { res:'cannot run', badge:'block', bword:'B still blocked', val:29, read:'29',
+            desc:'B never reached its COMMIT, because it is still waiting at step 4. Nothing happens at this step.' },
+          { res:'29', val:29, read:'29',
+            desc:'A reads 29 a third time, unchanged. So far A is the only transaction making progress.' },
+          { res:'ERROR 1213', badge:'good', bword:'deadlock, resolved', val:30, read:'29',
+            desc:'A now requests an exclusive lock on the same row — queued behind B, which is waiting for A. That is a cycle in the wait-for graph. InnoDB detects the deadlock, rolls one transaction back in full, and returns error 1213. The survivor commits and Enrolled becomes 30. The victim retries from the start, reads 30, finds no free seat, and correctly refuses.' }
+        ]
+      }
+    };
+
+    var chips = { ru:document.getElementById('lv-ru'), rc:document.getElementById('lv-rc'),
+                  rr:document.getElementById('lv-rr'), se:document.getElementById('lv-se') };
+    var trRows = Array.prototype.slice.call(rowsEl.querySelectorAll('tr'));
+    var cells  = [];
+    for (var i = 1; i <= 8; i++){ cells.push(document.getElementById('r' + i)); }
+
+    var cur = 'rr';
+    var at  = 0;   // 0 = nothing run yet; 1..8 = that step has just run
+
+    function paint(){
+      var L = LV[cur];
+      for (var k in chips){
+        if (chips[k]) chips[k].setAttribute('aria-pressed', (k === cur) ? 'true' : 'false');
+      }
+      for (var i = 0; i < 8; i++){
+        var n  = i + 1;
+        var tr = trRows[i];
+        var td = cells[i];
+        tr.classList.toggle('is-now',    n === at);
+        tr.classList.toggle('is-past',   n <  at);
+        tr.classList.toggle('is-future', n >  at);
+        while (td.firstChild) td.removeChild(td.firstChild);
+        if (n <= at){
+          var s = L.steps[i];
+          td.appendChild(document.createTextNode(s.res));
+          if (s.badge){
+            var b = document.createElement('span');
+            b.className = 'badge ' + s.badge;
+            b.textContent = s.bword || s.badge;
+            td.appendChild(b);
+          }
+        } else {
+          td.appendChild(document.createTextNode('—'));
+        }
+      }
+      var st = (at === 0) ? null : L.steps[at - 1];
+      var v  = st ? st.val : 29;
+      valEl.textContent = String(v);
+      valEl.classList.toggle('over', v > CAP);
+      valcapEl.textContent = (st && st.cap) ? st.cap
+        : ('committed Enrolled · capacity ' + CAP + (v > CAP ? ' · OVERSOLD' : ''));
+      lastEl.textContent = st ? st.read : '—';
+      descEl.textContent = st ? ('Step ' + at + ' of 8. ' + st.desc) : L.intro;
+      tagEl.textContent  = 'Step ' + at + ' / 8 · ' + L.name;
+      if (at === 8){
+        verdictEl.className = 'verdict' + (L.verdict.bad ? ' bad' : '');
+        while (verdictEl.firstChild) verdictEl.removeChild(verdictEl.firstChild);
+        var strong = document.createElement('strong');
+        strong.textContent = L.verdict.bad ? 'Outcome — wrong: ' : 'Outcome — correct: ';
+        verdictEl.appendChild(strong);
+        verdictEl.appendChild(document.createTextNode(L.verdict.text));
+      } else {
+        verdictEl.className = 'verdict';
+        while (verdictEl.firstChild) verdictEl.removeChild(verdictEl.firstChild);
+        var s2 = document.createElement('strong');
+        s2.textContent = 'Outcome: ';
+        verdictEl.appendChild(s2);
+        verdictEl.appendChild(document.createTextNode(
+          'step through to the end to see whether the last seat was sold once or twice.'));
+      }
+      txNext.disabled = (at === 8);
+      if (txPrev) txPrev.disabled = (at === 0);
+    }
+
+    function go(n){ at = Math.max(0, Math.min(8, n)); paint(); }
+
+    txNext.addEventListener('click', function(){ go(at + 1); });
+    if (txPrev)  txPrev.addEventListener('click', function(){ go(at - 1); });
+    if (txReset) txReset.addEventListener('click', function(){ go(0); });
+    for (var key in chips){
+      if (!chips[key]) continue;
+      (function(k){
+        chips[k].addEventListener('click', function(){ cur = k; at = 0; paint(); });
+      })(key);
+    }
+
+    paint();
+  }
+
+  // deep link (#s3) support, on load and on in-page hash changes
+  function fromHash(moveFocus){
+    var m = (location.hash || '').match(/^#s(\d+)$/);
+    render(m ? (parseInt(m[1], 10) - 1) : 0, moveFocus);
+  }
+  window.addEventListener('hashchange', function(){ fromHash(true); });
+  fromHash(false);
+})();
+</script>
+</body>
+</html>
