@@ -347,7 +347,7 @@ html:not(.js) .deck-chrome{display:none}
         <div class="callout warn">
           <h3>The uncomfortable part</h3>
           <p style="margin:0">The default isolation level on MySQL will <em>not</em>
-          fix the oversold course. Slide 12 shows exactly why, and the one-word
+          fix the oversold course. Slide 13 shows exactly why, and the one-word
           change to the <code>SELECT</code> that does fix it.</p>
         </div>
       </div>
@@ -397,6 +397,16 @@ html:not(.js) .deck-chrome{display:none}
             <tr><td class="mono keycol">CS452</td><td class="mono">Graphics</td><td class="mono">25</td><td class="mono">12</td></tr>
           </tbody>
         </table>
+        <div class="callout warn">
+          <h3>What the boundary does <em>not</em> do</h3>
+          <p style="margin:0"><code>START TRANSACTION</code> takes
+          <strong>no locks</strong>, and <code>COMMIT</code> <em>releases</em>
+          locks rather than taking them. A plain <code>SELECT</code> takes no lock
+          at all &#8212; it reads a snapshot, which is why readers never block
+          writers. Locks are taken by <em>operations</em>: always by writes, by
+          reads only when you ask. The boundary decides how <em>long</em> a lock is
+          held, never whether one is taken.</p>
+        </div>
         <div class="callout">
           <h3>Registering a student is three statements</h3>
           <p style="margin:0">Insert the <code>ENROLLED_IN</code> row, bump
@@ -512,7 +522,7 @@ html:not(.js) .deck-chrome{display:none}
           <p style="margin:0">Of the four, C is the one the database mostly
           inherits from the other three plus your schema. Some authors argue it
           does not belong in the acronym at all. It stays, because it names the
-          thing you are actually trying to protect &#8212; and because, as slide 14
+          thing you are actually trying to protect &#8212; and because, as slide 15
           shows, a declared constraint is the backstop that catches an isolation
           mistake.</p>
         </div>
@@ -539,7 +549,7 @@ html:not(.js) .deck-chrome{display:none}
   <span class="cm">-- ...</span>
 <span class="kw">COMMIT</span>;</div>
         <p>Four levels, from &#8220;see anything&#8221; to &#8220;see a consistent
-        world,&#8221; are on slide 9. The cost of the strong end is blocking,
+        world,&#8221; are on slide 10. The cost of the strong end is blocking,
         deadlock and retries; the cost of the weak end is wrong answers.</p>
       </div>
       <div>
@@ -702,7 +712,7 @@ html:not(.js) .deck-chrome{display:none}
         <p style="margin:0">The standard's four levels are defined entirely in
         terms of the first three anomalies. <strong>Lost update is not on that
         list</strong>, and raising the isolation level is not, by itself, how you
-        prevent it. Slide 12 is about that gap.</p>
+        prevent it. Slide 13 is about that gap.</p>
       </div>
       <div class="callout warn">
         <h3>Phantoms versus non-repeatable reads</h3>
@@ -715,7 +725,102 @@ html:not(.js) .deck-chrome{display:none}
     </div>
   </section>
 
-  <!-- 9 · THE ISOLATION LEVELS -->
+
+  <!-- 9 · MVCC: HOW VISIBILITY IS DECIDED -->
+  <section class="slide" data-title="How the engine decides what you can see" aria-roledescription="slide" aria-label="How the engine decides what you can see">
+    <p class="kicker">Mechanism &#183; MVCC and the read view</p>
+    <h2 class="slide-h" tabindex="-1">How the engine decides<br>what you can see</h2>
+    <div class="two">
+      <div>
+        <p class="lead" style="margin-bottom:10px">A never inspects B. Everything A
+        needs is in two places, and neither of them is B.</p>
+        <p><strong>1 &#183; On the row.</strong> Every InnoDB row carries hidden
+        system columns: <code>DB_TRX_ID</code>, the transaction that wrote this
+        version, and <code>DB_ROLL_PTR</code>, a pointer into the undo log to the
+        <em>previous</em> version. An <code>UPDATE</code> does not overwrite &#8212;
+        it writes a new version and chains the old one behind it.</p>
+        <p><strong>2 &#183; In a read view.</strong> When a plain
+        <code>SELECT</code> runs, the engine captures the set of transaction IDs
+        that were <span class="term">active</span> &#8212; started but not committed
+        &#8212; at that instant. That is the whole of what A knows about anyone
+        else: a list of integers.</p>
+        <div class="code tight"><span class="cm">// visibility test for a version stamped T</span>
+<span class="kw">if</span> T == mine                  &#8594; visible
+<span class="kw">if</span> T committed before view   &#8594; visible
+<span class="kw">if</span> T active in view, or newer &#8594; <span class="bad">not visible</span>
+                              &#8594; follow DB_ROLL_PTR,
+                                test the older version</div>
+      </div>
+      <div class="fig">
+        <svg viewBox="0 0 560 262" role="img" aria-labelledby="t9m d9m">
+          <title id="t9m">A version chain and the read view that selects from it</title>
+          <desc id="d9m">Three stacked versions of the CS410 row, newest at the
+          top. The newest holds Enrolled 30 and is stamped with transaction 912;
+          below it, Enrolled 29 stamped 870; below that, Enrolled 28 stamped 845.
+          Roll pointers chain each version down to the older one. A panel on the
+          right shows A's read view, whose active transaction list contains 912,
+          so version 912 fails the test and is skipped, version 870 is committed
+          and passes, and A therefore reads 29. The version A sees is drawn with a
+          thick border and labeled.</desc>
+          <defs>
+            <marker id="rp" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A2708"/>
+            </marker>
+          </defs>
+          <text x="16" y="20" font-family="system-ui" font-size="11" font-weight="700" fill="#00246B">COURSE 'CS410' &#183; version chain</text>
+          <rect x="16" y="30" width="252" height="50" rx="6" fill="#fff" stroke="#C9D2E0" stroke-width="1.8"/>
+          <text x="28" y="50" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700" fill="#4A5160">Enrolled = 30</text>
+          <text x="28" y="68" font-family="ui-monospace,monospace" font-size="10" fill="#4A5160">DB_TRX_ID 912 &#183; B, not committed</text>
+          <text x="278" y="60" font-family="system-ui" font-size="10.5" font-weight="700" fill="#7A2708">skipped</text>
+          <line x1="142" y1="80" x2="142" y2="98" stroke="#7A2708" stroke-width="2" marker-end="url(#rp)"/>
+          <text x="150" y="94" font-family="ui-monospace,monospace" font-size="9" fill="#4A5160">DB_ROLL_PTR</text>
+          <rect x="16" y="100" width="252" height="50" rx="6" fill="#EAF0FB" stroke="#0033A0" stroke-width="3.2"/>
+          <text x="28" y="120" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700" fill="#00246B">Enrolled = 29</text>
+          <text x="28" y="138" font-family="ui-monospace,monospace" font-size="10" fill="#00246B">DB_TRX_ID 870 &#183; committed</text>
+          <text x="278" y="130" font-family="system-ui" font-size="10.5" font-weight="700" fill="#00246B">&#9664; A sees this</text>
+          <line x1="142" y1="150" x2="142" y2="168" stroke="#7A2708" stroke-width="2" marker-end="url(#rp)"/>
+          <rect x="16" y="170" width="252" height="50" rx="6" fill="#fff" stroke="#C9D2E0" stroke-width="1.8"/>
+          <text x="28" y="190" font-family="ui-monospace,monospace" font-size="11.5" font-weight="700" fill="#4A5160">Enrolled = 28</text>
+          <text x="28" y="208" font-family="ui-monospace,monospace" font-size="10" fill="#4A5160">DB_TRX_ID 845 &#183; committed</text>
+          <text x="16" y="240" font-family="system-ui" font-size="10" fill="#4A5160">older versions live in the undo log &#8212; the same log that powers ROLLBACK</text>
+          <rect x="372" y="30" width="176" height="120" rx="7" fill="#F4F6FB" stroke="#0033A0" stroke-width="2"/>
+          <text x="460" y="50" text-anchor="middle" font-family="system-ui" font-size="11" font-weight="700" fill="#00246B">A's read view</text>
+          <text x="460" y="70" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#00246B">active = { 912 }</text>
+          <line x1="386" y1="82" x2="534" y2="82" stroke="#C9D2E0" stroke-width="1.4"/>
+          <text x="386" y="100" font-family="ui-monospace,monospace" font-size="9.5" fill="#4A5160">912 &#8594; active &#8594; skip</text>
+          <text x="386" y="118" font-family="ui-monospace,monospace" font-size="9.5" fill="#00246B" font-weight="700">870 &#8594; committed &#8594; take</text>
+          <text x="386" y="138" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700" fill="#7A2708">A reads 29</text>
+        </svg>
+        <p class="figcap">The test is arithmetic on one integer. No session ever
+        examines another.</p>
+      </div>
+    </div>
+    <div class="two" style="margin-top:4px">
+      <div class="callout">
+        <h3>The whole difference between two levels</h3>
+        <p style="margin:0"><strong><code>READ COMMITTED</code> builds a new read
+        view for every statement</strong>, so each <code>SELECT</code> asks again
+        who has committed by now &#8212; that <em>is</em> the non-repeatable read.
+        <strong><code>REPEATABLE READ</code> builds one at the first read</strong>
+        and reuses it to the end. Same machinery, one parameter: the lifetime of a
+        single data structure. <code>READ UNCOMMITTED</code> consults no read view
+        at all.</p>
+      </div>
+      <div class="callout warn">
+        <h3>The exception that explains slide 12</h3>
+        <p style="margin:0">Writes and locking reads
+        (<code>UPDATE</code>, <code>SELECT &hellip; FOR UPDATE</code>)
+        <strong>ignore the read view entirely</strong> and perform a
+        <span class="term">current read</span>: latest committed version, then lock
+        it. One transaction at <code>REPEATABLE READ</code> therefore has two read
+        paths &#8212; which is exactly why A's <code>SELECT</code> says 29 while A's
+        <code>UPDATE</code> sees 30 and writes 31.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · THE ISOLATION LEVELS -->
   <section class="slide" data-title="The four isolation levels" aria-roledescription="slide" aria-label="The four isolation levels">
     <p class="kicker">The knob</p>
     <h2 class="slide-h" tabindex="-1">Four levels, one statement</h2>
@@ -843,7 +948,7 @@ html:not(.js) .deck-chrome{display:none}
     four levels in full.</p>
   </section>
 
-  <!-- 11 · THE FULL TRACE (print / no-JS path) -->
+  <!-- 12 · THE FULL TRACE (print / no-JS path) -->
   <section class="slide" data-title="The same schedule at all four levels, tabulated" aria-roledescription="slide" aria-label="The same schedule at all four levels">
     <p class="kicker">Reference &#183; the same eight steps in writing</p>
     <h2 class="slide-h" tabindex="-1">All four levels, side by side</h2>
@@ -922,7 +1027,7 @@ html:not(.js) .deck-chrome{display:none}
     </div>
   </section>
 
-  <!-- 12 · LOST UPDATE AND THE FIX -->
+  <!-- 13 · LOST UPDATE AND THE FIX -->
   <section class="slide" data-title="Fixing it: move the decision into the statement, or lock the read" aria-roledescription="slide" aria-label="Fixing the lost update">
     <p class="kicker">The payoff</p>
     <h2 class="slide-h" tabindex="-1">Two ways to actually fix it</h2>
@@ -980,7 +1085,7 @@ html:not(.js) .deck-chrome{display:none}
     </div>
   </section>
 
-  <!-- 13 · DEADLOCK -->
+  <!-- 14 · DEADLOCK -->
   <section class="slide" data-title="Deadlock is an error code, not a bug" aria-roledescription="slide" aria-label="Deadlock is an error code, not a bug">
     <p class="kicker">The price of locking</p>
     <h2 class="slide-h" tabindex="-1">Deadlock is an error code,<br>not a bug</h2>
@@ -1054,7 +1159,7 @@ get lock; try restarting transaction</div>
     </div>
   </section>
 
-  <!-- 14 · CONSISTENCY AS BACKSTOP -->
+  <!-- 15 · CONSISTENCY AS BACKSTOP -->
   <section class="slide" data-title="Where C and I meet: let the constraint catch you" aria-roledescription="slide" aria-label="Where consistency and isolation meet">
     <p class="kicker">The two letters working together</p>
     <h2 class="slide-h" tabindex="-1">Let the constraint catch you</h2>
@@ -1110,7 +1215,7 @@ get lock; try restarting transaction</div>
     </div>
   </section>
 
-  <!-- 15 · ANTI-PATTERNS -->
+  <!-- 16 · ANTI-PATTERNS -->
   <section class="slide" data-title="What a transaction costs, and four ways to waste it" aria-roledescription="slide" aria-label="What a transaction costs">
     <p class="kicker">Practice</p>
     <h2 class="slide-h" tabindex="-1">What an open transaction costs</h2>
@@ -1166,7 +1271,7 @@ get lock; try restarting transaction</div>
     </div>
   </section>
 
-  <!-- 16 · DONE RIGHT -->
+  <!-- 17 · DONE RIGHT -->
   <section class="slide" data-title="The registration transaction, done right" aria-roledescription="slide" aria-label="The registration transaction done right">
     <p class="kicker">Putting all four letters to work</p>
     <h2 class="slide-h" tabindex="-1">The registration transaction,<br>done right</h2>
@@ -1232,7 +1337,7 @@ get lock; try restarting transaction</div>
     </div>
   </section>
 
-  <!-- 17 · RECAP -->
+  <!-- 18 · RECAP -->
   <section class="slide" data-title="Recap and what's next" aria-roledescription="slide" aria-label="Recap and what's next">
     <p class="kicker">Wrap-up</p>
     <h2 class="slide-h" tabindex="-1">Recap &amp; what's next</h2>
@@ -1297,7 +1402,7 @@ get lock; try restarting transaction</div>
     <div class="bar"><div class="bar-fill" id="deck-bar-fill"></div></div>
     <div class="nav">
       <button class="btn" id="prev" type="button">&#8249; Previous</button>
-      <span class="counter" id="deck-counter" aria-hidden="true">1 / 17</span>
+      <span class="counter" id="deck-counter" aria-hidden="true">1 / 18</span>
       <button class="btn" id="next" type="button">Next &#8250;</button>
     </div>
     <p class="hint">Move with the arrow keys, or Previous / Next. Home and End jump to the ends.</p>
