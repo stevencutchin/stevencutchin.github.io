@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answer Key — ACID Transactions and SQL Isolation · CS 410/510</title>
+<style>
+:root{
+  --blue:#0033A0; --blue-ink:#00246B; --brown:#7A2708;
+  --ink:#14181F; --muted:#4A5160; --line:#C9D2E0;
+  --bg:#ffffff; --surface:#F4F6FB; --tint:#EAF0FB;
+  --serif:"Charter","Bitstream Charter","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--sans);
+  font-size:16.5px;line-height:1.55}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:12px;top:12px;z-index:30;background:#fff;color:var(--blue-ink);
+  padding:8px 14px;border:2px solid var(--blue);border-radius:6px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 56px;background:var(--bg)}
+header.sheet{border-top:6px solid var(--blue);padding:16px 0 14px}
+header.sheet .course{font-weight:700;color:var(--blue-ink);font-size:.95rem}
+header.sheet h1{font-family:var(--serif);font-size:1.9rem;line-height:1.14;
+  margin:6px 0 8px}
+header.sheet .meta{color:var(--muted);font-size:.9rem;margin:0}
+.unit-tag{display:inline-block;font-size:.76rem;font-weight:700;color:var(--blue-ink);
+  background:var(--tint);border:1px solid var(--blue);border-radius:5px;padding:1px 8px}
+.keybadge{display:inline-block;font-size:.76rem;font-weight:700;color:#fff;
+  background:var(--brown);border-radius:5px;padding:2px 9px;letter-spacing:.05em}
+h2.part{font-family:var(--serif);font-size:1.3rem;color:var(--blue-ink);
+  margin:30px 0 4px;padding-top:12px;border-top:2px solid var(--blue)}
+h3.q{font-family:var(--sans);font-size:1rem;color:var(--ink);margin:20px 0 6px}
+h3.q .qn{color:var(--blue);font-weight:700}
+p{margin:0 0 10px;max-width:74ch}
+.lead{color:var(--muted)}
+ul,ol{margin:0 0 10px;padding-left:1.3rem}
+li{margin:6px 0}
+code{font-family:var(--mono);font-size:.92em}
+.ansblk{border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:9px;
+  background:var(--surface);padding:11px 15px;margin:9px 0 14px}
+.ansblk > :last-child{margin-bottom:0}
+.ansblk .lbl{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--blue);display:block;margin-bottom:4px}
+.teach{border:1px solid var(--line);border-left:5px solid var(--brown);border-radius:9px;
+  background:#fff;padding:10px 15px;margin:0 0 16px;font-size:.92rem}
+.teach .lbl{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--brown);display:block;margin-bottom:4px}
+.teach > :last-child{margin-bottom:0}
+.code{font-family:var(--mono);font-size:.84rem;line-height:1.6;background:#fff;
+  border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin:9px 0;
+  white-space:pre-wrap;overflow-x:auto}
+.code .cm{color:var(--muted)}
+.code .kw{color:var(--brown);font-weight:700}
+.rel{font-family:var(--mono);font-size:.86rem;line-height:1.7;background:var(--surface);
+  border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;
+  padding:11px 14px;margin:10px 0;white-space:pre-wrap}
+.rel .k{color:var(--brown);font-weight:700}
+.rel .r{color:var(--blue-ink);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:.86rem;margin:10px 0 14px}
+table caption{text-align:left;color:var(--muted);font-size:.84rem;padding-bottom:6px}
+th,td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+thead th{background:var(--blue);color:#fff;font-weight:600}
+td.mono,th.mono{font-family:var(--mono);font-size:.82rem}
+td.who{font-weight:700;width:3em;white-space:nowrap}
+td.who.a{color:var(--blue-ink);background:var(--tint)}
+td.who.b{color:var(--brown);background:#FBF0EC}
+.keycol{background:var(--tint);font-weight:700;color:var(--blue-ink)}
+.ok{color:var(--blue-ink);font-weight:700}
+.no{color:var(--brown);font-weight:700}
+.grad{display:inline-block;font-size:.74rem;font-weight:700;color:#fff;background:var(--blue);
+  border-radius:4px;padding:1px 7px;vertical-align:2px;margin-left:6px;letter-spacing:.04em}
+.fig{border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px;margin:10px 0}
+.fig svg{display:block;width:100%;height:auto;max-width:460px;margin:0 auto}
+footer.sheet{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:.84rem}
+@media (prefers-contrast:more){
+  :root{--muted:#242830;--line:#3d4450}
+  .ansblk,.teach,.code,.rel,table th,table td,.fig{border-color:#000}
+}
+@page{size:portrait;margin:17mm 16mm}
+@media print{
+  body{background:#fff;font-size:10.5pt}
+  .skip{display:none}
+  .wrap{max-width:none;padding:0}
+  h2.part{break-before:page;break-after:avoid}
+  h2.part:first-of-type{break-before:auto}
+  h3.q{break-after:avoid}
+  .ansblk,.teach,.code,.rel,table,.fig{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#p1">Skip to Part 1</a>
+<div class="wrap">
+
+<header class="sheet">
+  <span class="unit-tag">Unit 8 · Transactions</span>
+  <span class="keybadge">Answer key — instructor copy</span>
+  <span class="course" style="display:block;margin-top:6px">CS 410/510 Databases · Fall 2026 · Boise State University</span>
+  <h1>Answer Key — ACID Transactions<br>and SQL Isolation</h1>
+  <p class="meta">Worked answers with the discussion point each question is
+  carrying. Engine behavior stated for MySQL&nbsp;8 / InnoDB with
+  <code>autocommit&nbsp;=&nbsp;0</code>; where InnoDB is stronger than the SQL
+  standard, both are given.</p>
+</header>
+
+<div class="rel"><span class="r">COURSE</span>(<span class="k">CourseID</span>, Title, Capacity, Enrolled)   CS410: 29 / 30   CS452: 12 / 25
+<span class="r">STUDENT</span>(<span class="k">StudentID</span>, Name, Credits)       S1001 Ada: 12
+<span class="r">ENROLLED_IN</span>(<span class="k">StudentID</span>, <span class="k">CourseID</span>, Grade)</div>
+
+
+<!-- =============== PART 1 =============== -->
+<h2 class="part" id="p1">Part 1 &middot; Name the anomaly</h2>
+
+<h3 class="q"><span class="qn">1.1</span> A reads 30; B then rolls back.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>Dirty read.</strong> Prevented by <code>READ COMMITTED</code> and
+  every level above it.</p>
+  <p>A read a value that no committed state of the database ever contained. The
+  tell is that B's statement was still uncommitted when A's <code>SELECT</code>
+  ran.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>The point is not that 30 was &ldquo;wrong&rdquo; &mdash; B might well have
+  committed it. The point is that A had no way to know, and acted anyway. On
+  InnoDB this requires <code>READ UNCOMMITTED</code> to be set explicitly; nobody
+  reaches it by accident.</p>
+</div>
+
+<h3 class="q"><span class="qn">1.2</span> <code>COUNT(*)</code> over a range goes
+29 &rarr; 30 after B inserts.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>Phantom read.</strong> By the SQL standard, only
+  <code>SERIALIZABLE</code> forbids it. On InnoDB, <code>REPEATABLE READ</code>
+  also prevents it &mdash; plain reads use a fixed snapshot, and locking reads
+  take next-key locks that cover the gaps.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>Accept either answer with the right reason; press on <em>why</em> it is a
+  phantom rather than a non-repeatable read. No row A read changed value &mdash;
+  the <em>membership of the range</em> changed. A lock on a row cannot stop a row
+  that does not exist yet from appearing.</p>
+</div>
+
+<h3 class="q"><span class="qn">1.3</span> <code>Credits</code> for S1001 goes
+12 &rarr; 15 inside A's transaction.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>Non-repeatable read.</strong> Prevented by
+  <code>REPEATABLE READ</code> and above.</p>
+  <p>An existing row that A had already read changed value under it, and B had
+  committed, so this is not a dirty read.</p>
+</div>
+
+<h3 class="q"><span class="qn">1.4</span> Both sessions read 12, both write 15.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>Lost update.</strong> <em>No isolation level prevents this on its
+  own.</em> It needs either a locking read
+  (<code>SELECT &hellip; FOR UPDATE</code>) or a relative, self-referencing write
+  (<code>SET Credits = Credits + 3</code>). <code>SERIALIZABLE</code> also stops
+  it, but by blocking or deadlocking rather than by forbidding an anomaly.</p>
+  <p>Final <code>Credits</code> = <strong>15</strong>. Run serially it would be
+  <strong>18</strong>. One of the two committed transactions has left no trace
+  whatever &mdash; the end state is identical to one in which it never ran.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>This is the one students consistently get wrong, because the instinct is
+  &ldquo;raise the isolation level.&rdquo; Lost update is absent from the
+  standard's definition of the four levels, which are stated purely in terms of
+  the three <em>read</em> anomalies. Make them say out loud that the read and the
+  write are two separate statements with a gap between them, and that the fix is
+  to close the gap, not to strengthen the read.</p>
+</div>
+
+<h3 class="q"><span class="qn">1.5</span> A at <code>REPEATABLE READ</code>
+re-reads after B commits 30.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p>A's second <code>SELECT</code> returns <strong>29</strong>, and that is
+  <strong>not an anomaly</strong> &mdash; it is the guarantee working exactly as
+  specified. A's snapshot was fixed at its first read.</p>
+  <p>What A now believes that is no longer true: <em>that a seat is free in
+  CS410.</em> The course is full, and A's view of it is stable, consistent, and
+  obsolete.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>The payoff question of Part 1. Stability is not currency. If A goes on to
+  write based on that belief, the <code>UPDATE</code> performs a <em>current</em>
+  read, sees 30, and writes 31 &mdash; the deck's slide-11 third column. Isolation
+  protected A's reads and had nothing to say about A's decision.</p>
+</div>
+
+
+<!-- =============== PART 2 =============== -->
+<h2 class="part">Part 2 &middot; Choose the level</h2>
+
+<h3 class="q"><span class="qn">2.1</span> Approximate university-wide dashboard.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><code>READ COMMITTED</code> is the better answer;
+  <code>READ UNCOMMITTED</code> is acceptable with the right reason. Nothing
+  depends on the number, and neither level makes the reader wait for writers.</p>
+  <p>Reason to prefer <code>READ COMMITTED</code>: under MVCC it is essentially
+  free, and <code>READ UNCOMMITTED</code> can display totals that include work
+  which is about to be rolled back. You pay nothing for the stronger level
+  here.</p>
+</div>
+
+<h3 class="q"><span class="qn">2.2</span> End-of-term summary job over one
+department.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><code>REPEATABLE READ</code>. The job makes many reads that must agree with
+  each other, which is precisely a single stable snapshot. It does not need to
+  stop other people writing, so <code>SERIALIZABLE</code> buys nothing and costs
+  blocking.</p>
+  <p>Bonus if they say <code>START TRANSACTION READ ONLY</code> &mdash; it lets the
+  engine skip transaction-ID assignment and some locking bookkeeping.</p>
+</div>
+
+<h3 class="q"><span class="qn">2.3</span> Registration: thousands of students, a
+few hot courses.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p>Leave the level at the default (<code>REPEATABLE READ</code>, or
+  <code>READ COMMITTED</code>) and <strong>fix the write, not the level</strong>:
+  put the decision inside the statement &mdash;
+  <code>UPDATE &hellip; SET Enrolled = Enrolled + 1 WHERE CourseID = ? AND Enrolled &lt; Capacity</code>
+  &mdash; then check <code>ROW_COUNT()</code>. Add a retry loop for deadlocks.</p>
+  <p><code>SERIALIZABLE</code> is the <em>wrong</em> answer here even though it is
+  correct: thousands of transactions contending on the same few rows with reads
+  that take locks will produce a storm of blocking and deadlocks.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>The question deliberately rewards resisting the knob. Isolation level is a
+  blunt, global instrument; a conditional write is surgical and costs one row
+  lock that the write needed anyway.</p>
+</div>
+
+<h3 class="q"><span class="qn">2.4</span> Four-minute consistent report across six
+tables.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><code>REPEATABLE READ</code> &mdash; one snapshot, fixed at the first read,
+  covers all six tables for the whole four minutes. <code>SERIALIZABLE</code>
+  would hold read locks for four minutes and block every writer in the system.</p>
+  <p>Caveat worth drawing out: a snapshot open for four minutes pins every old row
+  version it might still need, so undo space grows and purge stalls for the
+  duration. Long read transactions are cheap for the reader and not free for the
+  server.</p>
+</div>
+
+
+<!-- =============== PART 3 =============== -->
+<h2 class="part">Part 3 &middot; Repair the transaction</h2>
+
+<h3 class="q"><span class="qn">3.1</span> Oversells under concurrency; fix without
+changing the level and without <code>FOR UPDATE</code>.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <div class="code"><span class="kw">START TRANSACTION</span>;
+
+  <span class="kw">UPDATE</span> COURSE
+     <span class="kw">SET</span> Enrolled = Enrolled + 1
+   <span class="kw">WHERE</span> CourseID = 'CS410'
+     <span class="kw">AND</span> Enrolled &lt; Capacity;        <span class="cm">-- decision inside the write</span>
+
+  <span class="cm">-- the application MUST check this:</span>
+  <span class="cm">--   ROW_COUNT() = 0  ->  ROLLBACK and report "course full"</span>
+  <span class="cm">--   ROW_COUNT() = 1  ->  continue</span>
+
+  <span class="kw">INSERT INTO</span> ENROLLED_IN <span class="kw">VALUES</span> ('S1009','CS410',<span class="kw">NULL</span>);
+
+<span class="kw">COMMIT</span>;</div>
+  <p>The one thing the application must check: <strong><code>ROW_COUNT()</code>
+  (affected rows) immediately after the <code>UPDATE</code></strong>. Zero means
+  somebody else took the last seat, and the transaction must roll back rather
+  than insert the enrollment row.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>Common partial answer: they write the conditional <code>UPDATE</code> and
+  forget to test the row count, so a full course silently produces an
+  <code>ENROLLED_IN</code> row with no seat behind it. The condition is only half
+  the fix; reacting to it is the other half. Note also that the
+  <code>SELECT</code> disappears entirely &mdash; it was never load-bearing.</p>
+</div>
+
+<h3 class="q"><span class="qn">3.2</span> Drop CS410, add CS452, as one
+transaction.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <div class="code"><span class="kw">START TRANSACTION</span>;
+
+  <span class="kw">DELETE FROM</span> ENROLLED_IN
+   <span class="kw">WHERE</span> StudentID = 'S1001' <span class="kw">AND</span> CourseID = 'CS410';
+  <span class="cm">-- ROW_COUNT() = 0 -> ROLLBACK: the student was not enrolled</span>
+
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled - 1 <span class="kw">WHERE</span> CourseID = 'CS410';
+
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled + 1
+   <span class="kw">WHERE</span> CourseID = 'CS452' <span class="kw">AND</span> Enrolled &lt; Capacity;
+  <span class="cm">-- ROW_COUNT() = 0 -> ROLLBACK: CS452 is full, so the drop must not stand</span>
+
+  <span class="kw">INSERT INTO</span> ENROLLED_IN <span class="kw">VALUES</span> ('S1001','CS452',<span class="kw">NULL</span>);
+
+<span class="kw">COMMIT</span>;</div>
+  <p>True at the end: S1001 holds exactly one of the two enrollment rows &mdash;
+  the CS452 one; <code>CS410.Enrolled</code> is one lower and
+  <code>CS452.Enrolled</code> one higher; neither exceeds its capacity.</p>
+  <p>The property that guarantees &ldquo;never neither, never both&rdquo; is
+  <strong>atomicity</strong>.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>Two things to draw out. First, the add can fail, and when it does the drop
+  must be undone &mdash; which is the whole argument for one transaction rather
+  than two. Second, the two <code>COURSE</code> rows are touched in
+  <code>CourseID</code> order here (CS410 then CS452); if every session does the
+  same, the deadlock in 3.3 cannot form. Credit them for noticing unprompted.</p>
+</div>
+
+<h3 class="q"><span class="qn">3.3</span> Nightly job deadlocks against itself.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>Change 1 &mdash; make this first.</strong> Sort the input rows by
+  <code>CourseID</code> (the primary key) before updating, so every copy of the job
+  acquires locks in the same order. A wait-for cycle requires two transactions to
+  take the same two rows in opposite orders; a consistent order makes that
+  impossible, so the deadlocks do not need handling because they do not
+  happen.</p>
+  <p><strong>Change 2 &mdash; any one of these.</strong> Batch the work into
+  smaller transactions (commit every few thousand rows), so lock sets are small
+  and short-lived; or wrap the transaction in a retry loop so a deadlock costs a
+  retry instead of a failed job; or guarantee a single instance with an
+  application-level lock such as <code>GET_LOCK()</code>, or by scheduling.</p>
+  <p>Why ordering first: it removes the cause rather than recovering from the
+  symptom, costs nothing at runtime, and needs no error-handling code.
+  Retry and batching are still worth doing &mdash; they are what makes the job
+  survive contention from <em>other</em> workloads.</p>
+</div>
+
+
+<!-- =============== PART 4 =============== -->
+<h2 class="part">Part 4 &middot; Trace the schedule</h2>
+<table>
+  <caption>A at the stated level; B at <code>READ COMMITTED</code> throughout.
+  CS410 starts 29 / 30.</caption>
+  <thead><tr>
+    <th scope="col" style="width:2.2em">#</th><th scope="col" style="width:2.8em">Who</th>
+    <th scope="col">Statement</th>
+    <th scope="col">READ COMMITTED</th><th scope="col">SERIALIZABLE</th>
+  </tr></thead>
+  <tbody>
+    <tr><th scope="row">1</th><td class="who a">A</td><td class="mono">START TRANSACTION</td>
+      <td>open</td><td>open</td></tr>
+    <tr><th scope="row">2</th><td class="who a">A</td><td class="mono">SELECT Enrolled</td>
+      <td class="mono">29</td>
+      <td class="mono">29 &mdash; plus a shared (next-key) lock on the row, held until A ends</td></tr>
+    <tr><th scope="row">3</th><td class="who b">B</td><td class="mono">START TRANSACTION</td>
+      <td>open</td><td>open</td></tr>
+    <tr><th scope="row">4</th><td class="who b">B</td><td class="mono">UPDATE &hellip; Enrolled+1</td>
+      <td>1 row, uncommitted</td>
+      <td class="no">blocks &mdash; needs an exclusive lock on the row A holds shared</td></tr>
+    <tr><th scope="row">5</th><td class="who b">B</td><td class="mono">COMMIT</td>
+      <td>committed; row = 30</td>
+      <td class="no">never reached &mdash; B is still waiting at step 4</td></tr>
+    <tr><th scope="row">6</th><td class="who a">A</td><td class="mono">SELECT Enrolled</td>
+      <td class="no">30 &mdash; non-repeatable read</td><td class="mono">29</td></tr>
+    <tr><th scope="row">7</th><td class="who a">A</td><td class="mono">UPDATE &hellip; Enrolled+1</td>
+      <td class="no">1 row; writes 31</td>
+      <td class="ok">ERROR 1213 deadlock &mdash; A queues behind B, which waits on A</td></tr>
+    <tr><th scope="row">8</th><td class="who a">A</td><td class="mono">COMMIT</td>
+      <td>committed</td>
+      <td>the victim is already rolled back; the survivor commits</td></tr>
+    <tr><th scope="row" colspan="3" style="text-align:right">Final <code>Enrolled</code> &rarr;</th>
+      <td class="no mono">31 &middot; oversold</td><td class="ok mono">30 &middot; correct</td></tr>
+  </tbody>
+</table>
+<div class="ansblk">
+  <span class="lbl">Answer, closing question</span>
+  <p><code>SERIALIZABLE</code>'s outcome, <strong>30</strong>, is the correct one
+  for a thirty-seat course.</p>
+  <p>The clause to add to step 2 is <strong><code>FOR UPDATE</code></strong>.
+  That turns A's read into a locking read of the current row, so B blocks at step 4
+  until A commits, and B's increment then starts from 30 &mdash; or, better, B's
+  conditional <code>UPDATE</code> correctly affects zero rows. The isolation level
+  never changes.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>At <code>SERIALIZABLE</code>, whichever transaction InnoDB picks as victim,
+  the final value is 30: the survivor takes the last seat and the victim, on
+  retry, reads 30 and refuses. Students often expect 30 to arise from the deadlock
+  being &ldquo;avoided&rdquo;; make clear the deadlock is how the correct answer
+  was produced, and that it is only correct because somebody retries.</p>
+</div>
+
+
+<!-- =============== PART 5 =============== -->
+<h2 class="part">Part 5 &middot; Atomicity and durability</h2>
+
+<h3 class="q"><span class="qn">5.1</span> Three updates; the third fails; client
+rolls back.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>None of the three are visible.</strong> <code>ROLLBACK</code> discards
+  the whole transaction, including the first two updates that succeeded perfectly
+  well. The engine replays the <strong>undo log</strong> backwards to restore the
+  prior values.</p>
+  <p>Precise detail worth having: the failing statement is rolled back on its own
+  by the engine, which leaves the transaction open with the first two updates still
+  in effect; it is the explicit <code>ROLLBACK</code> that then throws those
+  away.</p>
+</div>
+
+<h3 class="q"><span class="qn">5.2</span> Commit, then power loss one millisecond
+later.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p>Before <code>COMMIT</code> returned, the engine forced the transaction's
+  <strong>write-ahead (redo) log records, including the commit record</strong>, to
+  stable storage. On restart, recovery scans the log and <em>redoes</em> every
+  change belonging to a committed transaction, reconstructing the modified page
+  from the log.</p>
+  <p>What was on disk before the commit returned: <strong>the log records</strong>
+  &mdash; not the data page.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>The sentence to extract: durability is a property of the <em>log</em>, not of
+  the data file. One sequential forced write buys the guarantee; the scattered page
+  writes happen whenever the engine finds it convenient.</p>
+</div>
+
+<h3 class="q"><span class="qn">5.3</span>
+<code>innodb_flush_log_at_trx_commit = 2</code>.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p>You weakened <strong>D &mdash; durability</strong>.</p>
+  <p>At 2 the log buffer is written to the operating system's file cache on every
+  commit but only flushed to disk about once a second. A crash of the
+  <code>mysqld</code> process alone loses nothing, because the OS cache survives
+  it. An <strong>operating-system crash or power loss can lose roughly the last
+  second of committed transactions</strong> &mdash; transactions whose
+  <code>COMMIT</code> had already returned success to the client.</p>
+  <p>Reasonable workloads: bulk loading or ETL into a staging table that can simply
+  be re-run from the source file; metrics, telemetry or clickstream ingestion where
+  one second of samples is immaterial. Unreasonable: anything where the client was
+  told &ldquo;done&rdquo; and cannot be asked again &mdash; registration, payments,
+  grade submission.</p>
+</div>
+
+
+<!-- =============== PART 6 =============== -->
+<h2 class="part">Part 6 &middot; CS 510 addendum <span class="grad">CS 510</span></h2>
+
+<h3 class="q"><span class="qn">6.1</span> Conflict serializability of
+<code>S</code>.</h3>
+<p class="lead" style="font-family:var(--mono);font-size:.85rem">S :
+r<sub>1</sub>(x) r<sub>2</sub>(y) w<sub>1</sub>(x) r<sub>3</sub>(x)
+w<sub>2</sub>(y) r<sub>1</sub>(y) w<sub>3</sub>(x) w<sub>1</sub>(y)
+c<sub>1</sub> c<sub>2</sub> c<sub>3</sub></p>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>Conflicting pairs</strong> &mdash; same item, different transactions,
+  at least one a write:</p>
+  <table style="margin-top:4px">
+    <thead><tr><th scope="col">Item</th><th scope="col">Pair (in schedule order)</th>
+      <th scope="col">Type</th><th scope="col">Edge</th></tr></thead>
+    <tbody>
+      <tr><td class="mono keycol">x</td><td class="mono">r<sub>1</sub>(x) &hellip; w<sub>3</sub>(x)</td><td>read&ndash;write</td><td class="mono">T1 &rarr; T3</td></tr>
+      <tr><td class="mono keycol">x</td><td class="mono">w<sub>1</sub>(x) &hellip; r<sub>3</sub>(x)</td><td>write&ndash;read</td><td class="mono">T1 &rarr; T3</td></tr>
+      <tr><td class="mono keycol">x</td><td class="mono">w<sub>1</sub>(x) &hellip; w<sub>3</sub>(x)</td><td>write&ndash;write</td><td class="mono">T1 &rarr; T3</td></tr>
+      <tr><td class="mono keycol">y</td><td class="mono">r<sub>2</sub>(y) &hellip; w<sub>1</sub>(y)</td><td>read&ndash;write</td><td class="mono">T2 &rarr; T1</td></tr>
+      <tr><td class="mono keycol">y</td><td class="mono">w<sub>2</sub>(y) &hellip; r<sub>1</sub>(y)</td><td>write&ndash;read</td><td class="mono">T2 &rarr; T1</td></tr>
+      <tr><td class="mono keycol">y</td><td class="mono">w<sub>2</sub>(y) &hellip; w<sub>1</sub>(y)</td><td>write&ndash;write</td><td class="mono">T2 &rarr; T1</td></tr>
+    </tbody>
+  </table>
+  <p>Six conflicting pairs, yielding only <strong>two distinct edges</strong>:
+  <code>T2 &rarr; T1</code> and <code>T1 &rarr; T3</code>.</p>
+  <div class="fig">
+    <svg viewBox="0 0 440 90" role="img" aria-labelledby="pg-t pg-d">
+      <title id="pg-t">Precedence graph for schedule S</title>
+      <desc id="pg-d">Three nodes labeled T2, T1 and T3 in a row. An arrow runs
+      from T2 to T1, and another from T1 to T3. There are no other edges and no
+      cycle, so the graph is a simple path from T2 through T1 to T3.</desc>
+      <circle cx="56" cy="46" r="25" fill="#EAF0FB" stroke="#0033A0" stroke-width="2.4"/>
+      <text x="56" y="52" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="700" fill="#00246B">T2</text>
+      <circle cx="220" cy="46" r="25" fill="#EAF0FB" stroke="#0033A0" stroke-width="2.4"/>
+      <text x="220" y="52" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="700" fill="#00246B">T1</text>
+      <circle cx="384" cy="46" r="25" fill="#EAF0FB" stroke="#0033A0" stroke-width="2.4"/>
+      <text x="384" y="52" text-anchor="middle" font-family="system-ui" font-size="15" font-weight="700" fill="#00246B">T3</text>
+      <defs><marker id="pgh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6"
+        markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A2708"/></marker></defs>
+      <line x1="83" y1="46" x2="192" y2="46" stroke="#7A2708" stroke-width="2.2" marker-end="url(#pgh)"/>
+      <text x="137" y="36" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#4A5160">on y</text>
+      <line x1="247" y1="46" x2="356" y2="46" stroke="#7A2708" stroke-width="2.2" marker-end="url(#pgh)"/>
+      <text x="301" y="36" text-anchor="middle" font-family="ui-monospace,monospace" font-size="10.5" fill="#4A5160">on x</text>
+    </svg>
+  </div>
+  <p>The graph is <strong>acyclic</strong>, so <code>S</code> <strong>is
+  conflict-serializable</strong>. The only topological order, and therefore the
+  equivalent serial schedule, is <strong>T<sub>2</sub>, T<sub>1</sub>,
+  T<sub>3</sub></strong>.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>Two traps. Students often add an edge for every conflicting pair and report
+  six edges &mdash; the graph has one node per transaction and at most one edge per
+  ordered pair, so three pairs on <em>x</em> collapse into one arrow. Students also
+  sometimes add <code>T2 &rarr; T3</code>: there is none, because T2 and T3 share
+  no data item. T2 touches only <em>y</em>, T3 only <em>x</em>.</p>
+</div>
+
+<h3 class="q"><span class="qn">6.2</span> <em>T<sub>1</sub></em> under strict
+2PL.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><em>T<sub>1</sub></em> reads and writes both items, so it may as well take
+  exclusive locks up front:</p>
+  <div class="code">T1:  lock-X(x)
+     read(x)
+     write(x)
+     lock-X(y)          <span class="cm">-- growing phase: all acquisitions</span>
+     read(y)
+     write(y)
+     <span class="kw">commit</span>                <span class="cm">-- all locks still held</span>
+     unlock-X(x)        <span class="cm">-- shrinking phase: only after commit</span>
+     unlock-X(y)</div>
+  <p>An answer that takes <code>lock-S(x)</code>, reads, then upgrades to
+  <code>lock-X(x)</code> before writing is equally correct, provided no unlock
+  appears before <code>commit</code>.</p>
+  <p>The property that makes cascading rollback disappear: <strong>every exclusive
+  lock is held until the transaction commits or aborts</strong>, so no other
+  transaction can ever read a value <em>T<sub>1</sub></em> has written while
+  <em>T<sub>1</sub></em> is still uncommitted. There are therefore no dirty reads
+  to undo, and no other transaction's fate can depend on
+  <em>T<sub>1</sub></em>'s &mdash; the schedule is cascadeless.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>Distinguish the variants if it comes up: <em>basic</em> 2PL only requires that
+  no lock is acquired after the first release; <em>strict</em> 2PL holds all
+  <em>exclusive</em> locks to the end; <em>rigorous</em> 2PL holds all locks,
+  shared ones included. Strict is what real engines implement, and it is strict
+  2PL &mdash; not plain 2PL &mdash; that buys cascadelessness.</p>
+</div>
+
+<h3 class="q"><span class="qn">6.3</span> Write skew on
+&ldquo;at least one of CS410 and CS452 has a seat free.&rdquo;</h3>
+<div class="ansblk">
+  <span class="lbl">Answer (a)</span>
+  <p>Start: CS410 29&nbsp;/&nbsp;30, CS452 12&nbsp;/&nbsp;25 &mdash; the rule holds
+  twice over. Both transactions begin at <code>REPEATABLE READ</code> and take
+  their snapshots before either writes.</p>
+  <ul>
+    <li><em>T<sub>1</sub></em> reads both rows, sees free seats, fills CS410:
+    <code>Enrolled = 30</code>. Commits.</li>
+    <li><em>T<sub>2</sub></em> reads both rows <em>from its own snapshot</em>,
+    where CS410 is still 29, sees free seats, fills CS452:
+    <code>Enrolled = 25</code>. Commits.</li>
+  </ul>
+  <p>End: 30&nbsp;/&nbsp;30 and 25&nbsp;/&nbsp;25. Neither course has a free seat
+  and the rule is broken, although each transaction read a perfectly consistent
+  state and each individual write was legal in the state it was decided from.</p>
+  <p>Nothing detected it because <strong>the two transactions wrote different
+  rows</strong>. There is no write&ndash;write conflict for row locking to catch,
+  and snapshot isolation only ever checks for conflicting <em>writes</em>, never
+  for a read whose outcome a concurrent commit invalidated.</p>
+  <span class="lbl" style="margin-top:12px">Answer (b)</span>
+  <p>A <code>CHECK</code> constraint is evaluated against a single row. This
+  invariant quantifies over <em>two</em> rows &mdash; &ldquo;at least one of these
+  two has <code>Enrolled &lt; Capacity</code>&rdquo; &mdash; and no per-row
+  predicate can express a disjunction over another row's contents. Each row
+  individually satisfies <code>Enrolled &lt;= Capacity</code> in the final state,
+  so a row-level check has nothing to complain about.</p>
+  <span class="lbl" style="margin-top:12px">Answer (c)</span>
+  <ul>
+    <li><strong><code>SERIALIZABLE</code>.</strong> On InnoDB the reads become
+    locking reads, so the second transaction's write blocks on a row the first has
+    read, and one of them ends in a lock wait or a deadlock and must retry.
+    <em>Cost:</em> blocking, deadlocks, mandatory retry logic, and sharply lower
+    throughput when the same rows are hot.</li>
+    <li><strong>An explicit locking read.</strong>
+    <code>SELECT &hellip; FROM COURSE WHERE CourseID IN ('CS410','CS452') FOR UPDATE</code>
+    before deciding, which makes the read conflict visible to the engine.
+    <em>Cost:</em> every registration touching this pair serializes behind the
+    lock, and the <code>IN</code> list must be locked in a consistent order
+    (<code>ORDER BY CourseID</code>) or two sessions will deadlock on each
+    other.</li>
+    <li><strong>Also creditable &mdash; materialize the invariant.</strong> Keep a
+    single department-level row that both transactions must update (a count of
+    courses with seats free, with a <code>CHECK</code> on it). The two writes now
+    collide on one row, so ordinary row locking catches the conflict.
+    <em>Cost:</em> extra schema, and that row becomes a contention hot spot.</li>
+  </ul>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>Write skew is the cleanest demonstration that snapshot isolation is not
+  serializability, and it is the bridge to the next lecture. The general shape:
+  two transactions read an overlapping set, then each writes a <em>disjoint</em>
+  part of it. Any invariant spanning rows is vulnerable, and the answer is always
+  to make the read conflict visible to the engine &mdash; by locking it, or by
+  collapsing it onto one row.</p>
+</div>
+
+<h3 class="q"><span class="qn">6.4</span> Cascadeless schedules.</h3>
+<div class="ansblk">
+  <span class="lbl">Answer</span>
+  <p><strong>Cascadeless (ACA, &ldquo;avoids cascading aborts&rdquo;):</strong> a
+  schedule in which every transaction reads only items written by transactions
+  that have <em>already committed</em>. Equivalently: the schedule contains no
+  dirty reads.</p>
+  <p><strong>Recoverable:</strong> weaker &mdash; a transaction may commit only
+  after every transaction from which it read has committed. Dirty reads are
+  allowed; they just constrain the commit order.</p>
+  <p><strong>Recoverable but not cascadeless:</strong></p>
+  <div class="code">T1:  w<sub>1</sub>(x)                      c<sub>1</sub>
+T2:            r<sub>2</sub>(x)  w<sub>2</sub>(x)            c<sub>2</sub>
+
+order:  w<sub>1</sub>(x)  r<sub>2</sub>(x)  w<sub>2</sub>(x)  c<sub>1</sub>  c<sub>2</sub></div>
+  <p><em>T<sub>2</sub></em> reads <em>x</em> from <em>T<sub>1</sub></em> before
+  <em>T<sub>1</sub></em> has committed, so the schedule is <strong>not
+  cascadeless</strong>. But <em>T<sub>2</sub></em> commits after
+  <em>T<sub>1</sub></em>, so it <strong>is recoverable</strong>. Had
+  <em>T<sub>1</sub></em> aborted instead of committing,
+  <em>T<sub>2</sub></em> would have been forced to abort as well &mdash; the
+  cascade that the cascadeless condition exists to rule out.</p>
+  <p>The isolation level that makes cascadeless schedules the default:
+  <strong><code>READ COMMITTED</code></strong>, and anything stronger. Forbidding
+  dirty reads is precisely the cascadeless condition.</p>
+</div>
+<div class="teach">
+  <span class="lbl">Discussion</span>
+  <p>The hierarchy to put on the board, weakest to strongest:
+  <em>recoverable</em> &#8835; <em>cascadeless</em> &#8835; <em>strict</em>. Strict
+  schedules forbid both reading <em>and</em> overwriting an uncommitted value,
+  which is what makes before-image undo correct &mdash; and strict 2PL from 6.2 is
+  how an engine produces them.</p>
+</div>
+
+<footer class="sheet">
+  CS 410/510 Databases &middot; Fall 2026 &middot; Dr. Steve Cutchin &middot;
+  Boise State University &middot; Instructor answer key &mdash; not for
+  distribution before the worksheet is collected.
+</footer>
+
+</div>
+</body>
+</html>
