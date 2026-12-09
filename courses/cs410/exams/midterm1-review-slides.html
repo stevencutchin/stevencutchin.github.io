@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Midterm 1 Review — CS 410/510 Databases, Fall 2026</title>
+<style>
+:root{
+  --bsu-blue:#0033A0;
+  --ink-blue:#00246B;
+  --brown:#7A2708;
+  --exam-orange:#D64309;
+  --rule:#C9D2E6;
+  --paper:#FFFFFF;
+  --wash:#F4F6FB;
+  --text:#1A1A1A;
+  --muted:#4A4A4A;
+  --display:"Charter","Charter BT",Georgia,"Times New Roman",serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:#1d2330;
+  color:var(--text);
+  font-family:var(--body);
+  font-size:clamp(14px,1.82vh,27px);
+  line-height:1.45;
+}
+
+/* ---------- Slide frame ---------- */
+.deck{position:relative;}
+.slide{
+  display:none;
+  width:100vw;height:100vh;
+  background:var(--paper);
+  padding:4.2vh 4.2vw 9vh;
+  flex-direction:column;
+  overflow:hidden;
+}
+.slide.active{display:flex;}
+.slide > *{flex:0 0 auto;}
+.slide .grow{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;}
+
+/* ---------- Slide furniture ---------- */
+.kicker{
+  font-size:.62em;letter-spacing:.16em;text-transform:uppercase;
+  font-weight:700;color:var(--exam-orange);margin:0 0 .35em;
+}
+.kicker.plain{color:var(--bsu-blue);}
+h1{font-family:var(--display);font-size:2.9em;line-height:1.08;margin:0 0 .25em;color:var(--ink-blue);font-weight:700;}
+h2{font-family:var(--display);font-size:1.85em;line-height:1.14;margin:0 0 .5em;color:var(--ink-blue);font-weight:700;}
+h3{font-size:.95em;font-weight:700;color:var(--bsu-blue);margin:.9em 0 .3em;letter-spacing:.02em;}
+.lede{font-size:1.12em;color:var(--muted);margin:0 0 .7em;max-width:46em;}
+p{margin:.45em 0;}
+ul,ol{margin:.4em 0;padding-left:1.35em;}
+li{margin:.3em 0;}
+strong{color:var(--ink-blue);}
+em{color:inherit;}
+.muted{color:var(--muted);}
+
+/* question / answer banding */
+.slide.q-slide{background:var(--wash);}
+.qbar{
+  display:flex;align-items:baseline;gap:.7em;
+  border-left:.4em solid var(--exam-orange);
+  padding:.45em .9em;background:#fff;border-radius:3px;margin-bottom:.8em;
+}
+.qbar .qid{font-family:var(--display);font-weight:700;font-size:1.5em;color:var(--bsu-blue);}
+.qbar .qtext{font-size:1.15em;margin:0;flex:1;}
+.qbar .qpts{font-size:.8em;font-weight:700;color:var(--brown);white-space:nowrap;}
+.abar{border-left-color:var(--bsu-blue);}
+.prompt{
+  font-size:1.0em;color:var(--brown);background:#FDF3EE;
+  border-left:.3em solid var(--exam-orange);padding:.5em .8em;margin:.6em 0 0;
+}
+.prompt strong{color:var(--brown);}
+
+/* ---------- Content bits ---------- */
+code,kbd{font-family:var(--mono);font-size:.9em;background:#F0F3F9;padding:.05em .28em;border-radius:2px;}
+pre{
+  font-family:var(--mono);font-size:.92em;line-height:1.4;
+  background:#F0F3F9;border-left:.25em solid var(--bsu-blue);
+  padding:.6em .8em;margin:.45em 0;overflow:auto;white-space:pre-wrap;
+}
+pre code{background:none;padding:0;}
+.ra{font-family:var(--mono);font-size:.95em;background:#F7F2EF;border-left:.25em solid var(--brown);padding:.5em .8em;margin:.4em 0;}
+table{border-collapse:collapse;width:100%;font-size:.88em;margin:.4em 0;}
+caption{text-align:left;font-size:.85em;color:var(--muted);font-style:italic;margin-bottom:.25em;}
+th,td{border:1px solid var(--rule);padding:.3em .5em;text-align:left;vertical-align:top;}
+thead th{background:var(--bsu-blue);color:#fff;font-size:.9em;}
+tbody th{background:var(--wash);color:var(--ink-blue);font-weight:600;white-space:nowrap;}
+td.v{font-weight:700;white-space:nowrap;}
+td.v .t{color:var(--ink-blue);}
+td.v .f{color:var(--brown);}
+.cols{display:flex;gap:1.6em;align-items:flex-start;}
+.cols > *{flex:1 1 0;min-width:0;}
+.note-blue{background:var(--wash);border-left:.25em solid var(--bsu-blue);padding:.5em .8em;margin:.5em 0;font-size:.94em;}
+.note-orange{background:#FDF3EE;border-left:.25em solid var(--exam-orange);padding:.5em .8em;margin:.5em 0;font-size:.94em;}
+.note-orange strong{color:var(--brown);}
+.grad{display:inline-block;font-size:.62em;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#fff;background:var(--brown);padding:.1em .5em;border-radius:2px;vertical-align:.18em;}
+
+/* ---------- Diagrams ---------- */
+.slide > figure{margin:0;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+.svgbox{flex:1 1 auto;min-height:0;position:relative;}
+svg.er{position:absolute;top:0;left:0;width:100%;height:100%;display:block;}
+.legend{display:flex;flex-wrap:wrap;gap:.3em 1.4em;font-size:.78em;color:var(--muted);margin:.4em 0 0;padding:0;list-style:none;}
+.legend li{margin:0;}
+.er .pk-ell{transition:stroke .15s,stroke-width .15s;}
+/* Overlays are visible by default so print and no-JS keep them; script hides them. */
+body.js .er .pk-tag,body.js .er .fk-tag{visibility:hidden;}
+body.js .er.show-pk .pk-tag{visibility:visible;}
+body.js .er.show-fk .fk-tag{visibility:visible;}
+body.js .er.show-pk .pk-ell{stroke:var(--exam-orange);stroke-width:4;}
+
+/* ---------- Controls ---------- */
+.ctl{display:none;gap:.5em;margin:.5em 0 0;flex-wrap:wrap;align-items:center;}
+body.js .ctl{display:flex;}
+.ctl button{
+  font-family:var(--body);font-size:.8em;font-weight:600;
+  color:var(--bsu-blue);background:#fff;border:2px solid var(--bsu-blue);
+  border-radius:3px;padding:.3em .8em;cursor:pointer;
+}
+.ctl button[aria-pressed="true"]{background:var(--bsu-blue);color:#fff;}
+.ctl button:focus-visible{outline:3px solid var(--exam-orange);outline-offset:2px;}
+
+/* ---------- Nav bar ---------- */
+.nav{
+  position:fixed;left:0;right:0;bottom:0;height:6.4vh;
+  display:none;align-items:center;gap:.8em;
+  padding:0 1.6vw;background:var(--ink-blue);color:#fff;
+  font-size:.78em;z-index:50;
+}
+body.js .nav{display:flex;}
+.nav .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85;}
+.nav button{
+  font:inherit;font-weight:700;color:var(--ink-blue);background:#fff;
+  border:0;border-radius:3px;padding:.35em .9em;cursor:pointer;
+}
+.nav button:disabled{opacity:.4;cursor:default;}
+.nav button:focus-visible{outline:3px solid var(--exam-orange);outline-offset:2px;}
+.nav .count{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;}
+.skip{position:absolute;left:-9999px;}
+.skip:focus{left:.5em;top:.5em;position:fixed;z-index:99;background:var(--bsu-blue);color:#fff;padding:.5em .9em;}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+
+/* ---------- Print: one slide per landscape page ---------- */
+@page{size:letter landscape;margin:0.45in 0.5in;}
+@media print{
+  body{background:#fff;font-size:11pt;line-height:1.35;}
+  .nav,.ctl,.skip{display:none!important;}
+  body.js .nav,body.js .ctl{display:none!important;}
+  .slide,.slide.active{
+    display:flex!important;width:auto;height:auto;min-height:0;
+    padding:0;overflow:visible;break-after:page;
+  }
+  .slide:last-of-type{break-after:auto;}
+  .slide.q-slide{background:#fff;}
+  .slide .grow{display:block;}
+  .slide > figure{display:block;overflow:visible;flex:none;}
+  .svgbox{position:static;flex:none;min-height:0;}
+  svg.er{position:static;width:100%;height:auto;max-height:6.2in;margin:0 auto;}
+  /* no-JS/print shows both overlays, which is the linearized form of the control */
+  .er .pk-tag,.er .fk-tag{visibility:visible!important;}
+  pre,table,figure,.note-blue,.note-orange{break-inside:avoid;}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#s1">Skip to slide 1</a>
+<p class="vh" role="status" aria-live="polite" id="live"></p>
+
+<div class="deck" id="deck">
+
+<!-- ========= 1 ========= -->
+<section class="slide" id="s1" aria-label="Slide 1: Title">
+  <div class="grow">
+    <p class="kicker">In-class review · Wednesday, October 14, 2026</p>
+    <h1>Midterm&nbsp;1 — Review</h1>
+    <p class="lede">CS 410/510 — Databases · Fall 2026 · Dr. Steve Cutchin · Boise State University</p>
+    <p class="lede">Every question comes up before its answer. Try it again in your head before the next slide.</p>
+  </div>
+</section>
+
+<!-- ========= 2 ========= -->
+<section class="slide" id="s2" aria-label="Slide 2: How the exam was scored">
+  <h2>What we are walking through</h2>
+  <div class="grow">
+    <div class="cols">
+      <div>
+        <table>
+          <thead><tr><th scope="col">Part</th><th scope="col">Topic</th><th scope="col">Points</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A</th><td>Reading an ER Diagram</td><td>10</td></tr>
+            <tr><th scope="row">B</th><td>Data Modeling</td><td>50</td></tr>
+            <tr><th scope="row">C</th><td>Writing Queries</td><td>20</td></tr>
+            <tr><th scope="row">D</th><td>Concepts</td><td>12</td></tr>
+            <tr><th scope="row">E</th><td>Data Types</td><td>8</td></tr>
+            <tr><th scope="row">Total</th><td></td><td>100</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="note-blue">
+          <p><strong>Part B is half the exam.</strong> It is also the part with more than one right answer, so we will spend most of our time there.</p>
+        </div>
+        <div class="note-orange">
+          <p><strong>If your answer differs from mine</strong>, that does not automatically make it wrong. Several slides list the alternatives that are also correct. Speak up if yours is not on them.</p>
+        </div>
+        <p class="muted"><span class="grad">CS 510</span> The relational algebra addendum on C1 and C2 sits inside those questions' 5 points each — the same 100-point exam with a higher bar on two items.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 3 ========= -->
+<section class="slide" id="s3" aria-label="Slide 3: Part A diagram">
+  <p class="kicker plain">Part A · 10 points</p>
+  <h2>The bicycle repair shop</h2>
+  <figure>
+    <div class="svgbox"><svg id="erA" class="er er-a" viewBox="0 0 1500 640" role="img" aria-labelledby="aTitle aDesc">
+  <title id="aTitle">ER diagram for the bicycle repair shop</title>
+  <desc id="aDesc">Five entity types in a chain: MECHANIC is linked to JOB by Performed_by, JOB to WORK_ITEM by Contains, WORK_ITEM to BICYCLE by Performed_on, and BICYCLE to CUSTOMER by Owns. Every participation is total. A description in words follows the diagram.</desc>
+
+  <!-- relationship edges: double lines throughout, since every participation is total -->
+  <g fill="none" stroke="#0033A0" stroke-width="2">
+    <line x1="240" y1="167" x2="330" y2="167"/><line x1="240" y1="173" x2="330" y2="173"/>
+    <line x1="550" y1="167" x2="640" y2="167"/><line x1="550" y1="173" x2="640" y2="173"/>
+    <line x1="810" y1="167" x2="900" y2="167"/><line x1="810" y1="173" x2="900" y2="173"/>
+    <line x1="1070" y1="167" x2="1160" y2="167"/><line x1="1070" y1="173" x2="1160" y2="173"/>
+    <path d="M1380 167 L1437 167 L1437 467 L1375 467"/><path d="M1380 173 L1443 173 L1443 473 L1375 473"/>
+    <line x1="1055" y1="467" x2="1165" y2="467"/><line x1="1055" y1="473" x2="1165" y2="473"/>
+    <line x1="780" y1="467" x2="855" y2="467"/><line x1="780" y1="473" x2="855" y2="473"/>
+    <line x1="540" y1="467" x2="620" y2="467"/><line x1="540" y1="473" x2="620" y2="473"/>
+  </g>
+
+  <!-- key attribute connectors -->
+  <g fill="none" stroke="#0033A0" stroke-width="1.5">
+    <line x1="140" y1="94" x2="140" y2="135"/>
+    <line x1="725" y1="94" x2="725" y2="135"/>
+    <line x1="1270" y1="94" x2="1270" y2="135"/>
+    <line x1="955" y1="556" x2="955" y2="505"/>
+    <line x1="440" y1="556" x2="440" y2="505"/>
+  </g>
+
+  <!-- key attribute ellipses -->
+  <g fill="#ffffff" stroke="#0033A0" stroke-width="2">
+    <ellipse class="pk-ell" cx="140" cy="70" rx="55" ry="24"/>
+    <ellipse class="pk-ell" cx="725" cy="70" rx="50" ry="24"/>
+    <ellipse class="pk-ell" cx="1270" cy="70" rx="52" ry="24"/>
+    <ellipse class="pk-ell" cx="955" cy="580" rx="52" ry="24"/>
+    <ellipse class="pk-ell" cx="440" cy="580" rx="52" ry="24"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1A1A1A" text-anchor="middle" stroke="none">
+    <text x="140" y="76">MechID</text>
+    <text x="725" y="76">JobID</text>
+    <text x="1270" y="76">ItemID</text>
+    <text x="955" y="586">BikeID</text>
+    <text x="440" y="586">CustID</text>
+  </g>
+  <g stroke="#1A1A1A" stroke-width="1.5" fill="none">
+    <line x1="110" y1="81" x2="170" y2="81"/>
+    <line x1="703" y1="81" x2="747" y2="81"/>
+    <line x1="1244" y1="81" x2="1296" y2="81"/>
+    <line x1="929" y1="591" x2="981" y2="591"/>
+    <line x1="414" y1="591" x2="466" y2="591"/>
+  </g>
+
+  <!-- entity boxes -->
+  <g fill="#ffffff" stroke="#0033A0" stroke-width="3">
+    <rect x="40" y="135" width="200" height="70"/>
+    <rect x="640" y="135" width="170" height="70"/>
+    <rect x="1160" y="135" width="220" height="70"/>
+    <rect x="855" y="435" width="200" height="70"/>
+    <rect x="340" y="435" width="200" height="70"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" fill="#00246B" text-anchor="middle" stroke="none">
+    <text x="140" y="178">MECHANIC</text>
+    <text x="725" y="178">JOB</text>
+    <text x="1270" y="178">WORK_ITEM</text>
+    <text x="955" y="478">BICYCLE</text>
+    <text x="440" y="478">CUSTOMER</text>
+  </g>
+
+  <!-- relationship diamonds -->
+  <g fill="#ffffff" stroke="#7A2708" stroke-width="3">
+    <polygon points="330,170 440,128 550,170 440,212"/>
+    <polygon points="900,170 985,128 1070,170 985,212"/>
+    <polygon points="1165,470 1270,428 1375,470 1270,512"/>
+    <polygon points="620,470 700,428 780,470 700,512"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" fill="#7A2708" text-anchor="middle" stroke="none">
+    <text x="440" y="176">Performed_by</text>
+    <text x="985" y="176">Contains</text>
+    <text x="1270" y="476">Performed_on</text>
+    <text x="700" y="476">Owns</text>
+  </g>
+
+  <!-- cardinality ratio and participation -->
+  <g font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#7A2708" text-anchor="middle" stroke="none">
+    <text x="285" y="157">1 &#183; (1,N)</text>
+    <text x="595" y="157">N &#183; (1,1)</text>
+    <text x="855" y="157">1 &#183; (1,N)</text>
+    <text x="1115" y="157">N &#183; (1,1)</text>
+    <text x="1422" y="320" text-anchor="end">N &#183; (1,1)</text>
+    <text x="1110" y="457">1 &#183; (1,N)</text>
+    <text x="817" y="457">N &#183; (1,1)</text>
+    <text x="580" y="457">1 &#183; (1,N)</text>
+  </g>
+
+  <!-- remaining attributes, listed compactly -->
+  <g font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#4A4A4A" text-anchor="middle" stroke="none">
+    <text x="140" y="240">Name</text>
+    <text x="725" y="240">Date &#183; TotalBill</text>
+    <text x="1270" y="240">IsLabor &#183; Description &#183; Price</text>
+    <text x="955" y="400">Make &#183; Model &#183; Color &#183; Year &#183; Serial &#183; WheelSize &#183; NextMaint</text>
+    <text x="440" y="400">Name &#183; Phone &#183; Email &#183; Address</text>
+  </g>
+
+  <!-- PK tags: revealed by the "primary keys" control -->
+  <g class="pk-tag" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#D64309" text-anchor="middle" stroke="none">
+    <text x="215" y="46">PK</text>
+    <text x="790" y="46">PK</text>
+    <text x="1340" y="46">PK</text>
+    <text x="1020" y="556">PK</text>
+    <text x="505" y="556">PK</text>
+  </g>
+
+  <!-- FK overlay: revealed by the "foreign keys" control -->
+  <g class="fk-tag" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" text-anchor="middle" stroke="none">
+    <text x="140" y="287" fill="#4A4A4A">no foreign key</text>
+    <text x="725" y="287" fill="#D64309">MechID &#8594; MECHANIC</text>
+    <text x="1270" y="287" fill="#D64309">JobID &#8594; JOB &#183; BikeID &#8594; BICYCLE</text>
+    <text x="955" y="362" fill="#D64309">CustID &#8594; CUSTOMER</text>
+    <text x="440" y="362" fill="#4A4A4A">no foreign key</text>
+  </g>
+</svg></div>
+  </figure>
+  <div class="ctl" role="group" aria-label="Diagram overlays">
+    <button type="button" data-overlay="pk" data-target="erA" aria-pressed="false">Mark the primary keys</button>
+    <button type="button" data-overlay="fk" data-target="erA" aria-pressed="false">Mark the foreign keys</button>
+    <span class="muted" style="font-size:.8em">Chain of five entity types; every participation is total.</span>
+  </div>
+</section>
+
+<!-- ========= 4 ========= -->
+<section class="slide q-slide" id="s4" aria-label="Slide 4: A1 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">A1</span><p class="qtext">List the primary key of each entity type.</p><span class="qpts">4 pts</span></div>
+  <div class="grow">
+    <p class="lede">Five entity types: MECHANIC, JOB, WORK_ITEM, BICYCLE, CUSTOMER.</p>
+    <div class="prompt"><strong>Before the next slide:</strong> which attribute is underlined on each one — and what does underlining mean here?</div>
+  </div>
+</section>
+
+<!-- ========= 5 ========= -->
+<section class="slide" id="s5" aria-label="Slide 5: A1 answer">
+  <p class="kicker plain">Answer</p>
+  <div class="qbar abar"><span class="qid">A1</span><p class="qtext">Primary key of each entity type</p><span class="qpts">4 pts</span></div>
+  <div class="grow">
+    <div class="cols">
+      <div>
+        <table>
+          <thead><tr><th scope="col">Entity type</th><th scope="col">Primary key</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">MECHANIC</th><td>MechID</td></tr>
+            <tr><th scope="row">JOB</th><td>JobID</td></tr>
+            <tr><th scope="row">WORK_ITEM</th><td>ItemID</td></tr>
+            <tr><th scope="row">BICYCLE</th><td>BikeID</td></tr>
+            <tr><th scope="row">CUSTOMER</th><td>CustID</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div class="note-orange">
+          <p><strong>A common slip:</strong> answering <code>Serial</code> for BICYCLE. It is a believable real-world candidate key — but the diagram underlines <code>BikeID</code>, and Part A asks what the diagram says, not what you would have designed.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 6 ========= -->
+<section class="slide q-slide" id="s6" aria-label="Slide 6: A2 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">A2</span><p class="qtext">List the foreign keys that will be needed for each table, and say which table each one goes on.</p><span class="qpts">6 pts</span></div>
+  <div class="grow">
+    <p class="lede">Four relationships: Performed_by, Contains, Performed_on, Owns. All four are 1:N.</p>
+    <div class="prompt"><strong>Before the next slide:</strong> for a 1:N relationship, which side does the foreign key live on — and how many foreign keys does that make in total?</div>
+  </div>
+</section>
+
+<!-- ========= 7 ========= -->
+<section class="slide" id="s7" aria-label="Slide 7: A2 answer">
+  <p class="kicker plain">Answer</p>
+  <div class="qbar abar"><span class="qid">A2</span><p class="qtext">Four foreign keys — each on the N side</p><span class="qpts">6 pts</span></div>
+  <div class="grow">
+    <table>
+      <thead><tr><th scope="col">Table</th><th scope="col">Foreign key</th><th scope="col">References</th><th scope="col">Relationship</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">JOB</th><td>MechID</td><td>MECHANIC(MechID)</td><td>Performed_by</td></tr>
+        <tr><th scope="row">WORK_ITEM</th><td>JobID</td><td>JOB(JobID)</td><td>Contains</td></tr>
+        <tr><th scope="row">WORK_ITEM</th><td>BikeID</td><td>BICYCLE(BikeID)</td><td>Performed_on</td></tr>
+        <tr><th scope="row">BICYCLE</th><td>CustID</td><td>CUSTOMER(CustID)</td><td>Owns</td></tr>
+      </tbody>
+    </table>
+    <p>MECHANIC and CUSTOMER carry none — they are on the 1 side of everything. WORK_ITEM carries two.</p>
+  </div>
+</section>
+
+<!-- ========= 8 ========= -->
+<section class="slide" id="s8" aria-label="Slide 8: A2 discussion">
+  <p class="kicker plain">Part A · worth a second look</p>
+  <h2>Where A2 went wrong</h2>
+  <div class="grow">
+    <div class="note-orange">
+      <p><strong>A common slip:</strong> putting the key on the wrong side — <code>JobID</code> on MECHANIC, or <code>BikeID</code> on CUSTOMER. The rule is <strong>D8</strong>: in a 1:N relationship the foreign key goes on the N side.</p>
+      <p>The other frequent answer was a separate relation for every relationship. That works, but it is not what 1:N calls for — see <strong>D4</strong>.</p>
+    </div>
+    <div class="note-blue">
+      <p><strong>Also worth noticing:</strong> WORK_ITEM's participation in Performed_on is (1,1), so <code>BikeID</code> is <code>NOT NULL</code>. Strictly, that forces every labor-only line item (<code>IsLabor</code> true) onto a bicycle as well — a reasonable thing to question, though not needed for the answer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 9 ========= -->
+<section class="slide q-slide" id="s9" aria-label="Slide 9: B1 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">B1</span><p class="qtext">Draw an ER diagram in Chen notation for the bug tracker. Mark entity types, relationships, attributes, keys, cardinality ratios, and participation.</p><span class="qpts">30 pts</span></div>
+  <div class="grow">
+    <h3>The spec, as given</h3>
+    <ul>
+      <li>Bugs have a title, description, creation date, due date, and <strong>zero or more tags</strong>.</li>
+      <li>Users <strong>create</strong> bugs and can post <strong>comments</strong> on bugs.</li>
+      <li>A comment has a date <em>with time</em> and text. A comment <strong>can also change the status</strong> of a bug. We care about the bug's <strong>current status</strong>, as set by the most recent comment.</li>
+      <li>Users have usernames, e-mail addresses, and passwords.</li>
+      <li>Bugs <strong>can be assigned</strong> to users.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========= 10 ========= -->
+<section class="slide q-slide" id="s10" aria-label="Slide 10: B1 think first">
+  <p class="kicker">Before the answer</p>
+  <h2>Four things to settle first</h2>
+  <div class="grow">
+    <ol>
+      <li><strong>Is a comment an entity type, or an attribute of BUG?</strong> What in the spec decides it?</li>
+      <li><strong>How many relationships connect USER and BUG?</strong> Read the spec again — "create" and "assigned to" are two different sentences.</li>
+      <li><strong>Where does status live?</strong> The comment sets it; the bug has it. Both of those have to appear somewhere.</li>
+      <li><strong>Tags: entity type, or attribute?</strong> "Zero or more" is the clue. Either answer can be defended — which did you pick, and why?</li>
+    </ol>
+    <div class="prompt"><strong>Keep your own diagram in front of you.</strong> The next slide is one correct model, not the only one.</div>
+  </div>
+</section>
+
+<!-- ========= 11 ========= -->
+<section class="slide" id="s11" aria-label="Slide 11: B1 reference diagram">
+  <p class="kicker plain">Answer · B1 · one correct model</p>
+  <figure>
+    <div class="svgbox"><svg class="er" viewBox="0 0 1340 850" role="img" aria-labelledby="erTitleB erDescB">
+  <title id="erTitleB">Chen ER diagram for the bug tracker</title>
+  <desc id="erDescB">Four entity types — USER, BUG, TAG, and the weak entity COMMENT — joined by five relationships: CREATES and ASSIGNED_TO between USER and BUG, POSTS between USER and COMMENT, the identifying relationship HAS between BUG and COMMENT, and the many-to-many TAGGED_WITH between BUG and TAG. A full description in words follows the diagram.</desc>
+  <g fill="none" stroke="#0033A0" stroke-width="1.8">
+    <line x1="245" y1="330" x2="345" y2="330"/>
+    <line x1="525" y1="327" x2="625" y2="327"/>
+    <line x1="525" y1="333" x2="625" y2="333"/>
+    <path d="M200 362 L200 470 L340 470"/>
+    <path d="M530 470 L660 470 L660 362"/>
+    <line x1="140" y1="362" x2="140" y2="618"/>
+    <line x1="210" y1="653" x2="350" y2="653"/>
+    <line x1="210" y1="659" x2="350" y2="659"/>
+    <line x1="700" y1="362" x2="700" y2="618"/>
+    <line x1="630" y1="653" x2="520" y2="653"/>
+    <line x1="630" y1="659" x2="520" y2="659"/>
+    <line x1="775" y1="330" x2="855" y2="330"/>
+    <line x1="1025" y1="327" x2="1105" y2="327"/>
+    <line x1="1025" y1="333" x2="1105" y2="333"/>
+  </g>
+  <g fill="none" stroke="#0033A0" stroke-width="1.4">
+    <line x1="115" y1="207" x2="145" y2="298"/>
+    <line x1="252" y1="200" x2="215" y2="298"/>
+    <line x1="92" y1="421" x2="120" y2="362"/>
+    <line x1="500" y1="237" x2="640" y2="298"/>
+    <line x1="575" y1="144" x2="665" y2="298"/>
+    <line x1="700" y1="124" x2="700" y2="298"/>
+    <line x1="830" y1="144" x2="740" y2="298"/>
+    <line x1="890" y1="230" x2="770" y2="300"/>
+    <line x1="815" y1="443" x2="765" y2="364"/>
+    <line x1="1170" y1="184" x2="1170" y2="298"/>
+    <line x1="300" y1="753" x2="390" y2="685"/>
+    <line x1="435" y1="766" x2="435" y2="685"/>
+    <line x1="575" y1="755" x2="480" y2="685"/>
+  </g>
+  <g fill="#ffffff" stroke="#0033A0" stroke-width="1.8">
+    <ellipse cx="95" cy="185" rx="64" ry="24"/>
+    <ellipse cx="270" cy="180" rx="50" ry="24"/>
+    <ellipse cx="60" cy="440" rx="60" ry="24"/>
+    <ellipse cx="470" cy="215" rx="52" ry="24"/>
+    <ellipse cx="560" cy="120" rx="84" ry="24"/>
+    <ellipse cx="700" cy="100" rx="46" ry="24"/>
+    <ellipse cx="840" cy="120" rx="62" ry="24"/>
+    <ellipse cx="930" cy="210" rx="72" ry="24"/>
+    <ellipse cx="1170" cy="160" rx="66" ry="24"/>
+    <ellipse cx="270" cy="775" rx="70" ry="24"/>
+    <ellipse cx="435" cy="790" rx="46" ry="24"/>
+    <ellipse cx="610" cy="775" rx="72" ry="24"/>
+  </g>
+  <ellipse cx="880" cy="460" rx="86" ry="24" fill="#ffffff" stroke="#0033A0" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <g fill="#ffffff" stroke="#0033A0" stroke-width="2.5">
+    <rect x="95" y="298" width="150" height="64"/>
+    <rect x="625" y="298" width="150" height="64"/>
+    <rect x="1105" y="298" width="130" height="64"/>
+    <rect x="350" y="615" width="170" height="78"/>
+    <rect x="357" y="622" width="156" height="64"/>
+  </g>
+  <g fill="#ffffff" stroke="#7A2708" stroke-width="2.5">
+    <polygon points="345,330 435,288 525,330 435,372"/>
+    <polygon points="340,470 435,428 530,470 435,512"/>
+    <polygon points="855,330 940,288 1025,330 940,372"/>
+    <polygon points="70,656 140,618 210,656 140,694"/>
+    <polygon points="630,656 700,618 770,656 700,694"/>
+    <polygon points="640,656 700,626 760,656 700,686"/>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1A1A1A" text-anchor="middle" stroke="none">
+    <text x="95" y="190">Username</text>
+    <text x="270" y="185">Email</text>
+    <text x="60" y="445">Password</text>
+    <text x="470" y="220">BugID</text>
+    <text x="560" y="125">CreationDate</text>
+    <text x="700" y="105">Title</text>
+    <text x="840" y="125">DueDate</text>
+    <text x="930" y="215">Description</text>
+    <text x="880" y="465">CurrentStatus</text>
+    <text x="1170" y="165">TagName</text>
+    <text x="270" y="780">PostedAt</text>
+    <text x="435" y="795">Text</text>
+    <text x="610" y="780">NewStatus</text>
+  </g>
+  <g stroke="#1A1A1A" stroke-width="1.4" fill="none">
+    <line x1="59" y1="195" x2="131" y2="195"/>
+    <line x1="448" y1="225" x2="492" y2="225"/>
+    <line x1="1133" y1="170" x2="1207" y2="170"/>
+  </g>
+  <line x1="224" y1="786" x2="316" y2="786" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="21" font-weight="bold" fill="#00246B" text-anchor="middle" stroke="none" letter-spacing="0.5">
+    <text x="170" y="337">USER</text>
+    <text x="700" y="337">BUG</text>
+    <text x="1170" y="337">TAG</text>
+    <text x="435" y="660">COMMENT</text>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="bold" fill="#7A2708" text-anchor="middle" stroke="none">
+    <text x="435" y="335">CREATES</text>
+    <text x="435" y="475">ASSIGNED_TO</text>
+    <text x="940" y="335">TAGGED_WITH</text>
+    <text x="140" y="661">POSTS</text>
+    <text x="700" y="661">HAS</text>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#7A2708" text-anchor="middle" stroke="none">
+    <text x="295" y="320">1 &#183; (0,N)</text>
+    <text x="575" y="318">N &#183; (1,1)</text>
+    <text x="270" y="459">1 &#183; (0,N)</text>
+    <text x="595" y="459">N &#183; (0,1)</text>
+    <text x="152" y="552" text-anchor="start">1 &#183; (0,N)</text>
+    <text x="280" y="643">N &#183; (1,1)</text>
+    <text x="712" y="500" text-anchor="start">1 &#183; (0,N)</text>
+    <text x="575" y="643">N &#183; (1,1)</text>
+    <text x="815" y="314">M &#183; (0,N)</text>
+    <text x="1065" y="314">N &#183; (1,N)</text>
+  </g>
+</svg></div>
+    <ul class="legend">
+      <li><strong>Double rectangle</strong> = weak entity type</li>
+      <li><strong>Double diamond</strong> = identifying relationship</li>
+      <li><strong>Double line</strong> = total participation, also written (1,<em>n</em>)</li>
+      <li><strong>Solid underline</strong> = key</li>
+      <li><strong>Dashed underline</strong> = partial key</li>
+      <li><strong>Dashed ellipse</strong> = derived attribute</li>
+    </ul>
+  </figure>
+</section>
+
+<!-- ========= 12 ========= -->
+<section class="slide" id="s12" aria-label="Slide 12: B1 the five decisions">
+  <p class="kicker plain">B1 · what the question was testing</p>
+  <h2>The five decisions that matter</h2>
+  <div class="grow">
+    <ol>
+      <li><strong>COMMENT is its own entity type, not an attribute of BUG.</strong> A bug has many comments, each with its own date, text and author. This is the structural move the question is really testing.</li>
+      <li><strong>USER connects to BUG twice.</strong> Creating and being assigned are two different relationships; collapsing them into one is a real modeling error, not a style choice.</li>
+      <li><strong>Tags are zero-or-more</strong> — so either a TAG entity in an M:N relationship, or a multivalued attribute on BUG.</li>
+      <li><strong>A comment may change status</strong>, so <code>NewStatus</code> is an optional attribute of COMMENT.</li>
+      <li><strong>CurrentStatus is derived</strong> from the most recent comment that set a status — drawn as a dashed ellipse.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========= 13 ========= -->
+<section class="slide" id="s13" aria-label="Slide 13: B1 also correct">
+  <p class="kicker plain">B1 · if yours looked different</p>
+  <h2>Also correct</h2>
+  <div class="grow">
+    <ul>
+      <li><strong>COMMENT as a strong entity</strong> with a <code>CommentID</code> key and an ordinary 1:N relationship to BUG. Arguably safer than the weak-entity version — (BugID, PostedAt) only identifies a comment if no two comments on one bug share a timestamp.</li>
+      <li><strong>Tags as a multivalued attribute</strong> of BUG (double ellipse) instead of a TAG entity. Correct in Chen notation and correct for the spec as written — in B2 it becomes its own relation either way.</li>
+      <li><strong>ASSIGNED_TO as M:N</strong>, if you stated the assumption that a bug can go to several people. The spec does not settle it.</li>
+      <li><strong>A surrogate <code>UserID</code> key</strong>, with Username as a secondary unique attribute.</li>
+      <li><strong>CurrentStatus left off entirely</strong>, with a note that it is computed from the comment history.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========= 14 ========= -->
+<section class="slide" id="s14" aria-label="Slide 14: B1 common mistakes">
+  <p class="kicker">B1 · common mistakes</p>
+  <h2>What cost points</h2>
+  <div class="grow">
+    <ul>
+      <li>Status modeled as an attribute of BUG only, with no link to comments. That loses the "as set by the most recent comment" requirement.</li>
+      <li>CREATES and ASSIGNED_TO merged into a single relationship.</li>
+      <li>Comments attached to USER but not to BUG, or the reverse — a comment needs both.</li>
+      <li>Cardinality ratios drawn but participation left out. The question asks for both.</li>
+      <li>Attributes written inside the entity rectangles. That is relational-model habit; Chen notation puts attributes in ellipses hanging off the entity.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========= 15 ========= -->
+<section class="slide q-slide" id="s15" aria-label="Slide 15: B2 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">B2</span><p class="qtext">Give a relational schema implementing your diagram: relations with attributes, all primary and foreign keys, and an appropriate SQL data type for each attribute.</p><span class="qpts">20 pts</span></div>
+  <div class="grow">
+    <p class="lede">Suggested format, one relation per line:</p>
+<pre><code>RELATION_NAME(PrimaryKey, Attribute, ForeignKey → OTHER_RELATION)</code></pre>
+    <div class="prompt"><strong>Before the next slide:</strong> which of your five relationships needs a relation of its own, and which become a single column?</div>
+  </div>
+</section>
+
+<!-- ========= 16 ========= -->
+<section class="slide" id="s16" aria-label="Slide 16: B2 schema">
+  <p class="kicker plain">Answer · B2 · the schema</p>
+  <div class="grow">
+<pre><code>USER(<strong>Username</strong>, Email, Password)
+
+BUG(<strong>BugID</strong>, Title, Description, CreationDate, DueDate,
+    CreatedBy → USER, AssignedTo → USER)
+
+COMMENT(<strong>BugID → BUG</strong>, <strong>PostedAt</strong>, Text, NewStatus,
+    Author → USER)
+
+TAG(<strong>TagName</strong>)
+
+BUG_TAG(<strong>BugID → BUG</strong>, <strong>TagName → TAG</strong>)</code></pre>
+    <p class="muted">Bold marks the primary key; on paper you would underline it.</p>
+  </div>
+</section>
+
+<!-- ========= 17 ========= -->
+<section class="slide" id="s17" aria-label="Slide 17: B2 data types">
+  <p class="kicker plain">Answer · B2 · data types</p>
+  <div class="grow">
+    <div class="cols">
+      <div>
+        <table>
+          <thead><tr><th scope="col">Relation</th><th scope="col">Attribute</th><th scope="col">Type</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" rowspan="3">USER</th><td>Username <em>PK</em></td><td>VARCHAR(30)</td></tr>
+            <tr><td>Email</td><td>VARCHAR(255)</td></tr>
+            <tr><td>Password</td><td>VARCHAR(255)</td></tr>
+            <tr><th scope="row" rowspan="7">BUG</th><td>BugID <em>PK</em></td><td>INTEGER</td></tr>
+            <tr><td>Title</td><td>VARCHAR(200)</td></tr>
+            <tr><td>Description</td><td>TEXT</td></tr>
+            <tr><td>CreationDate</td><td>DATE</td></tr>
+            <tr><td>DueDate</td><td>DATE, null ok</td></tr>
+            <tr><td>CreatedBy <em>FK</em></td><td>VARCHAR(30)</td></tr>
+            <tr><td>AssignedTo <em>FK</em></td><td>VARCHAR(30), null = unassigned</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <table>
+          <thead><tr><th scope="col">Relation</th><th scope="col">Attribute</th><th scope="col">Type</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" rowspan="5">COMMENT</th><td>BugID <em>PK, FK</em></td><td>INTEGER</td></tr>
+            <tr><td>PostedAt <em>PK</em></td><td>TIMESTAMP</td></tr>
+            <tr><td>Text</td><td>TEXT</td></tr>
+            <tr><td>NewStatus</td><td>VARCHAR(20), null ok</td></tr>
+            <tr><td>Author <em>FK</em></td><td>VARCHAR(30)</td></tr>
+            <tr><th scope="row">TAG</th><td>TagName <em>PK</em></td><td>VARCHAR(50)</td></tr>
+            <tr><th scope="row" rowspan="2">BUG_TAG</th><td>BugID <em>PK, FK</em></td><td>INTEGER</td></tr>
+            <tr><td>TagName <em>PK, FK</em></td><td>VARCHAR(50)</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="font-size:.85em">Types are judgment calls — anything in the same family is fine. The reasoning is what matters.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 18 ========= -->
+<section class="slide" id="s18" aria-label="Slide 18: B2 the two ideas">
+  <p class="kicker plain">B2 · the two ideas worth keeping</p>
+  <h2>Two things worth understanding</h2>
+  <div class="grow">
+    <div class="note-blue">
+      <p><strong>The M:N relationship became its own relation; the 1:N ones did not.</strong> <code>BUG_TAG</code> exists because no column can hold a list of tags. CREATES, ASSIGNED_TO, POSTS and HAS all turned into foreign key columns instead. That is <strong>D1</strong> and <strong>D4</strong> made concrete — the same move as Part A.</p>
+    </div>
+    <div class="note-blue">
+      <p><strong>Two foreign keys from BUG to the same table.</strong> <code>CreatedBy</code> and <code>AssignedTo</code> both reference USER, which is why they cannot both just be called <code>Username</code>. If you merged the two relationships in B1, this is usually where the error surfaces.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 19 ========= -->
+<section class="slide" id="s19" aria-label="Slide 19: B2 alternatives and mistakes">
+  <h2>B2 — also correct, and what cost points</h2>
+  <div class="grow">
+    <div class="cols">
+      <div>
+        <h3>Also correct</h3>
+        <ul>
+          <li><code>COMMENT(CommentID, …)</code> with a surrogate key, following the strong-entity version of B1.</li>
+          <li><code>CurrentStatus VARCHAR(20)</code> stored on BUG, if you noted the redundancy.</li>
+          <li><code>DATETIME</code> for PostedAt, <code>TIMESTAMP</code> for CreationDate.</li>
+          <li><code>ENUM</code> or a <code>STATUS</code> lookup relation instead of <code>VARCHAR</code> — a better design.</li>
+          <li>Any sensible VARCHAR length. 30 versus 50 is not the point.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Common mistakes</h3>
+        <ul>
+          <li>A tag column on BUG holding a comma-separated list. We will give this a formal name later in the term, but the problem is already visible: you cannot index it, join on it, or constrain it.</li>
+          <li><code>BUG_TAG</code> with a surrogate <code>ID</code> key and no uniqueness on the pair — the same tag can land on the same bug twice.</li>
+          <li>Foreign key types that do not match the key they reference.</li>
+          <li>A schema that contradicts your own B1. They are meant to be the same model written two ways.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 20 ========= -->
+<section class="slide" id="s20" aria-label="Slide 20: Part C setup">
+  <p class="kicker plain">Part C · 20 points</p>
+  <h2>The two tables</h2>
+  <div class="grow">
+    <div class="cols">
+      <div>
+        <table>
+          <caption>Person</caption>
+          <thead><tr><th scope="col">person_id</th><th scope="col">name</th><th scope="col">birthday</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Alice</td><td>1985-01-30</td></tr>
+            <tr><td>2</td><td>Bob</td><td>1972-09-02</td></tr>
+            <tr><td>3</td><td>Carol</td><td>1992-12-13</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <table>
+          <caption>Pet</caption>
+          <thead><tr><th scope="col">pet_id</th><th scope="col">person_id</th><th scope="col">name</th><th scope="col">type</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>2</td><td>Fido</td><td>cat</td></tr>
+            <tr><td>2</td><td>1</td><td>Mr. Muttonchops</td><td>rabbit</td></tr>
+            <tr><td>3</td><td>1</td><td>Davros</td><td>dog</td></tr>
+            <tr><td>4</td><td>3</td><td>Dr. Q</td><td>turtle</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="note-orange">
+      <p><strong>Before you start:</strong> both tables have a column called <code>name</code>, so any query touching both has to qualify it — <code>Person.name</code>, <code>Pet.name</code>. That also makes natural join the wrong tool here: <code>Person ⋈ Pet</code> would try to match on <code>person_id</code> <em>and</em> <code>name</code>, and return nothing.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 21 ========= -->
+<section class="slide q-slide" id="s21" aria-label="Slide 21: C1 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">C1</span><p class="qtext">What are the names of all the cats?</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+    <p class="lede"><code>Person(person_id, name, birthday)</code> · <code>Pet(pet_id, person_id, name, type)</code></p>
+    <div class="prompt"><strong>CS 510:</strong> also in relational algebra. Does the order of select and project matter here?</div>
+  </div>
+</section>
+
+<!-- ========= 22 ========= -->
+<section class="slide" id="s22" aria-label="Slide 22: C1 answer">
+  <p class="kicker plain">Answer</p>
+  <div class="qbar abar"><span class="qid">C1</span><p class="qtext">Names of all the cats</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+<pre><code>SELECT name
+FROM   Pet
+WHERE  type = 'cat';</code></pre>
+    <p><strong>Result:</strong> Fido.</p>
+    <p><span class="grad">CS 510</span> Relational algebra:</p>
+    <div class="ra">π<sub>name</sub> ( σ<sub>type = 'cat'</sub> ( Pet ) )</div>
+    <div class="note-orange"><p><strong>Order matters:</strong> project first and you throw away the column you were about to filter on.</p></div>
+  </div>
+</section>
+
+<!-- ========= 23 ========= -->
+<section class="slide q-slide" id="s23" aria-label="Slide 23: C2 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">C2</span><p class="qtext">What pets does Bob have?</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+    <p class="lede"><code>Person(person_id, name, birthday)</code> · <code>Pet(pet_id, person_id, name, type)</code></p>
+    <div class="prompt"><strong>This one touches both tables.</strong> Which <code>name</code> do you mean in the SELECT, and which in the WHERE?</div>
+  </div>
+</section>
+
+<!-- ========= 24 ========= -->
+<section class="slide" id="s24" aria-label="Slide 24: C2 answer">
+  <p class="kicker plain">Answer</p>
+  <div class="qbar abar"><span class="qid">C2</span><p class="qtext">Bob's pets</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+    <div class="cols">
+      <div>
+<pre><code>SELECT Pet.name
+FROM   Pet JOIN Person
+       ON Pet.person_id = Person.person_id
+WHERE  Person.name = 'Bob';</code></pre>
+        <p><strong>Result:</strong> Fido.</p>
+        <p class="muted">The comma-join form and a subquery on <code>person_id</code> are equally correct.</p>
+      </div>
+      <div>
+        <p><span class="grad">CS 510</span> Relational algebra:</p>
+        <div class="ra">π<sub>Pet.name</sub> ( σ<sub>Person.name = 'Bob'</sub> ( Person ⋈<sub>Person.person_id = Pet.person_id</sub> Pet ) )</div>
+        <div class="note-orange"><p><strong>A common slip:</strong> a bare <code>SELECT name</code>, which is ambiguous when both tables have one. Natural join fails here for the same reason.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 25 ========= -->
+<section class="slide q-slide" id="s25" aria-label="Slide 25: C3 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">C3</span><p class="qtext">What are the names of all rabbit owners?</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+    <p class="lede"><code>Person(person_id, name, birthday)</code> · <code>Pet(pet_id, person_id, name, type)</code></p>
+    <div class="prompt"><strong>Compare this to C2.</strong> Same join — what changes?</div>
+  </div>
+</section>
+
+<!-- ========= 26 ========= -->
+<section class="slide" id="s26" aria-label="Slide 26: C3 answer">
+  <p class="kicker plain">Answer</p>
+  <div class="qbar abar"><span class="qid">C3</span><p class="qtext">Rabbit owners</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+<pre><code>SELECT DISTINCT Person.name
+FROM   Person JOIN Pet ON Person.person_id = Pet.person_id
+WHERE  Pet.type = 'rabbit';</code></pre>
+    <p><strong>Result:</strong> Alice.</p>
+    <p>This is C2 run in the other direction: the join is identical, but the filter is on Pet and the projection is on Person.</p>
+    <div class="note-blue"><p><strong>On <code>DISTINCT</code>:</strong> it changes nothing for this data, since nobody owns two rabbits. It starts to matter the moment someone does — without it, that owner appears twice.</p></div>
+  </div>
+</section>
+
+<!-- ========= 27 ========= -->
+<section class="slide q-slide" id="s27" aria-label="Slide 27: C4 question">
+  <p class="kicker">Question</p>
+  <div class="qbar"><span class="qid">C4</span><p class="qtext">How many pets does each person have?</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+    <p class="lede"><code>Person(person_id, name, birthday)</code> · <code>Pet(pet_id, person_id, name, type)</code></p>
+    <div class="prompt"><strong>Before the next slide:</strong> suppose we add Dave, who owns no pets. Should he appear in your result? Does he?</div>
+  </div>
+</section>
+
+<!-- ========= 28 ========= -->
+<section class="slide" id="s28" aria-label="Slide 28: C4 answer">
+  <p class="kicker plain">Answer</p>
+  <div class="qbar abar"><span class="qid">C4</span><p class="qtext">Pets per person</p><span class="qpts">5 pts</span></div>
+  <div class="grow">
+    <div class="cols">
+      <div>
+<pre><code>SELECT   Person.name,
+         COUNT(Pet.pet_id) AS pet_count
+FROM     Person LEFT JOIN Pet
+         ON Person.person_id = Pet.person_id
+GROUP BY Person.person_id, Person.name;</code></pre>
+        <table>
+          <thead><tr><th scope="col">name</th><th scope="col">pet_count</th></tr></thead>
+          <tbody><tr><td>Alice</td><td>2</td></tr><tr><td>Bob</td><td>1</td></tr><tr><td>Carol</td><td>1</td></tr></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="note-blue"><p><strong>Inner join is also correct here.</strong> Everyone in this data owns at least one pet, so it returns the same three rows. The difference only shows up with a fourth, petless person: LEFT JOIN reports a count of 0, inner join drops them entirely.</p></div>
+        <div class="note-orange"><p><strong>A common slip:</strong> <code>COUNT(*)</code> with a LEFT JOIN. The padded row for an unmatched person is still a row, so it reports 1 instead of 0. Counting a column from the right-hand table — <code>COUNT(Pet.pet_id)</code> — is what makes it come out 0, because NULLs are not counted.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 29 ========= -->
+<section class="slide q-slide" id="s29" aria-label="Slide 29: Part D questions, first half">
+  <p class="kicker">Part D · 12 points · true or false</p>
+  <h2>D1 – D6</h2>
+  <div class="grow">
+    <ol>
+      <li>A many-to-many (M:N) relationship requires its own relation.</li>
+      <li>In the ER model, a key attribute and the partial key of a weak entity are the same thing.</li>
+      <li>Every entity type in an ER diagram becomes a relation in the relational schema.</li>
+      <li>Some relationships can be implemented without a dedicated relation in the relational schema.</li>
+      <li>The product operator (×) matches up the rows in two relations using their foreign and primary keys.</li>
+      <li>The schema describes the structure of the database.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========= 30 ========= -->
+<section class="slide" id="s30" aria-label="Slide 30: Part D answers, first half">
+  <p class="kicker plain">Answer · D1 – D6</p>
+  <div class="grow">
+    <table>
+      <thead><tr><th scope="col">#</th><th scope="col">Statement</th><th scope="col">Ans</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">D1</th><td>M:N requires its own relation</td><td class="v"><span class="t">T</span></td><td>No column can hold a list of keys; the junction table is forced.</td></tr>
+        <tr><th scope="row">D2</th><td>Key attribute = partial key</td><td class="v"><span class="f">F</span></td><td>A partial key identifies a weak entity only <em>within</em> its owner.</td></tr>
+        <tr><th scope="row">D3</th><td>Every entity type becomes a relation</td><td class="v"><span class="t">T</span></td><td>True in the mapping we use, weak entity types included.</td></tr>
+        <tr><th scope="row">D4</th><td>Some relationships need no relation</td><td class="v"><span class="t">T</span></td><td>1:1 and 1:N are implemented with a foreign key. Pair with D1.</td></tr>
+        <tr><th scope="row">D5</th><td>× matches rows using keys</td><td class="v"><span class="f">F</span></td><td>That is join. Product pairs every row with every row.</td></tr>
+        <tr><th scope="row">D6</th><td>The schema describes the structure</td><td class="v"><span class="t">T</span></td><td>Definition. Pair with D9.</td></tr>
+      </tbody>
+    </table>
+    <div class="note-orange"><p><strong>On D3:</strong> if you read ahead into EER, you may have thought of specialization, where a subclass can sometimes be folded into its superclass relation. Fair objection — but for the mapping we have covered, the answer is T.</p></div>
+  </div>
+</section>
+
+<!-- ========= 31 ========= -->
+<section class="slide q-slide" id="s31" aria-label="Slide 31: Part D questions, second half">
+  <p class="kicker">Part D · true or false</p>
+  <h2>D7 – D12</h2>
+  <div class="grow">
+    <ol start="7">
+      <li>SQL is a procedural query language.</li>
+      <li>The foreign key goes on the 'many' side of a one-to-many relationship.</li>
+      <li>The instance describes the structure of the database.</li>
+      <li>In the ER model, a relationship has a primary key of its own, independent of the entities it connects.</li>
+      <li>The relational algebra π (project) operator picks rows from a relation.</li>
+      <li>An attribute can be (a part of) the primary key or a foreign key, but not both.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========= 32 ========= -->
+<section class="slide" id="s32" aria-label="Slide 32: Part D answers, second half">
+  <p class="kicker plain">Answer · D7 – D12</p>
+  <div class="grow">
+    <table>
+      <thead><tr><th scope="col">#</th><th scope="col">Statement</th><th scope="col">Ans</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">D7</th><td>SQL is procedural</td><td class="v"><span class="f">F</span></td><td>Declarative — you state the result, not the steps. Relational algebra is the procedural one.</td></tr>
+        <tr><th scope="row">D8</th><td>FK on the 'many' side of 1:N</td><td class="v"><span class="t">T</span></td><td>Exactly what you did in A2.</td></tr>
+        <tr><th scope="row">D9</th><td>The instance describes the structure</td><td class="v"><span class="f">F</span></td><td>The instance is the data at one moment. Structure is the schema.</td></tr>
+        <tr><th scope="row">D10</th><td>A relationship has its own PK</td><td class="v"><span class="f">F</span></td><td>It is identified by the keys of the entities it connects.</td></tr>
+        <tr><th scope="row">D11</th><td>π picks rows</td><td class="v"><span class="f">F</span></td><td>π picks columns. σ picks rows.</td></tr>
+        <tr><th scope="row">D12</th><td>PK or FK, but not both</td><td class="v"><span class="f">F</span></td><td>Routine — <code>BUG_TAG</code> in B2 has two attributes that are each both.</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Answer line:</strong> D1 T · D2 F · D3 T · D4 T · D5 F · D6 T · D7 F · D8 T · D9 F · D10 F · D11 F · D12 F</p>
+  </div>
+</section>
+
+<!-- ========= 33 ========= -->
+<section class="slide" id="s33" aria-label="Slide 33: Part D pairings">
+  <p class="kicker plain">Part D · how to study it</p>
+  <h2>Three pairs worth studying together</h2>
+  <div class="grow">
+    <ul>
+      <li><strong>D1 with D4</strong> — when a relationship needs its own table, and when a foreign key will do.</li>
+      <li><strong>D6 with D9</strong> — schema versus instance. The same sentence with one word changed, and that is the whole question.</li>
+      <li><strong>D12 with <code>BUG_TAG</code> from B2</strong> — where two attributes are each part of the primary key <em>and</em> a foreign key.</li>
+    </ul>
+    <div class="note-blue"><p>If a true/false item still feels arbitrary, it is usually because the definition behind it has not landed yet. These three pairs are where that shows up most.</p></div>
+  </div>
+</section>
+
+<!-- ========= 34 ========= -->
+<section class="slide q-slide" id="s34" aria-label="Slide 34: Part E questions">
+  <p class="kicker">Part E · 8 points · most appropriate data type</p>
+  <h2>E1 – E8</h2>
+  <div class="grow">
+    <div class="cols">
+      <div>
+        <ol>
+          <li>An e-mail address</li>
+          <li>The content of a blog post</li>
+          <li>The billing rate for an ad slot</li>
+          <li>A user profile picture</li>
+          <li>An article publication date &amp; time</li>
+          <li>A user's birthday</li>
+          <li>The start time of a worker's regular shift</li>
+          <li>The current temperature</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Choices</h3>
+        <p class="muted" style="font-size:.9em">
+          A. INTEGER &nbsp;·&nbsp; B. DECIMAL <em>(exact)</em> &nbsp;·&nbsp; C. REAL <em>(approximate)</em> &nbsp;·&nbsp;
+          D. VARCHAR <em>(short strings)</em> &nbsp;·&nbsp; E. TEXT <em>(long text)</em> &nbsp;·&nbsp;
+          F. BLOB <em>(binary)</em> &nbsp;·&nbsp; G. DATE &nbsp;·&nbsp; H. TIME &nbsp;·&nbsp; I. TIMESTAMP <em>(both)</em>
+        </p>
+        <div class="prompt"><strong>One of the nine choices is never the right answer.</strong> Which one?</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 35 ========= -->
+<section class="slide" id="s35" aria-label="Slide 35: Part E answers">
+  <p class="kicker plain">Answer · E1 – E8</p>
+  <div class="grow">
+    <table>
+      <thead><tr><th scope="col">#</th><th scope="col">Item</th><th scope="col">Ans</th><th scope="col">Type</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">E1</th><td>E-mail address</td><td class="v">D</td><td>VARCHAR</td><td>Short, variable length, bounded.</td></tr>
+        <tr><th scope="row">E2</th><td>Blog post content</td><td class="v">E</td><td>TEXT</td><td>Long free text.</td></tr>
+        <tr><th scope="row">E3</th><td>Billing rate for an ad slot</td><td class="v">B</td><td>DECIMAL</td><td>Money must be exact.</td></tr>
+        <tr><th scope="row">E4</th><td>Profile picture</td><td class="v">F</td><td>BLOB</td><td>Binary.</td></tr>
+        <tr><th scope="row">E5</th><td>Publication date &amp; time</td><td class="v">I</td><td>TIMESTAMP</td><td>Date and time together.</td></tr>
+        <tr><th scope="row">E6</th><td>A user's birthday</td><td class="v">G</td><td>DATE</td><td>Date only; time of day is not wanted.</td></tr>
+        <tr><th scope="row">E7</th><td>Start of a regular shift</td><td class="v">H</td><td>TIME</td><td>"Regular" means it recurs, so no date attaches.</td></tr>
+        <tr><th scope="row">E8</th><td>Current temperature</td><td class="v">C</td><td>REAL</td><td>A measurement — approximation is expected.</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Answer line:</strong> E1 D · E2 E · E3 B · E4 F · E5 I · E6 G · E7 H · E8 C</p>
+  </div>
+</section>
+
+<!-- ========= 36 ========= -->
+<section class="slide" id="s36" aria-label="Slide 36: E3 versus E8">
+  <p class="kicker plain">Part E · the one to understand</p>
+  <h2>E3 and E8 — same shape, different answer</h2>
+  <div class="grow">
+    <div class="cols">
+      <div>
+        <div class="note-blue">
+          <p><strong>E3 — billing rate → DECIMAL.</strong> Money is an exact, counted quantity. A floating-point approximation drifts, and drift in a billing column is a bug you find in an audit.</p>
+        </div>
+        <div class="note-blue">
+          <p><strong>E8 — temperature → REAL.</strong> A measurement. It was already approximate when the sensor read it; approximation costs nothing.</p>
+        </div>
+      </div>
+      <div>
+        <p>Both are "numbers with a decimal point." The answers differ for a reason that has nothing to do with the number itself — it is about what the value <em>is</em>.</p>
+        <div class="note-orange"><p><strong>INTEGER (A) is the one choice that goes unused.</strong> If you used it somewhere, that item is worth a second look — most often E8.</p></div>
+        <p class="muted">E5, E6 and E7 are the other cluster: the same instant pulled apart into TIMESTAMP, DATE and TIME depending on which pieces the application actually needs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========= 37 ========= -->
+<section class="slide" id="s37" aria-label="Slide 37: Close">
+  <p class="kicker plain">Wrapping up</p>
+  <h2>What to take from this</h2>
+  <div class="grow">
+    <ul>
+      <li><strong>The foreign key goes on the N side.</strong> A2, B2 and D8 were all the same idea in three costumes.</li>
+      <li><strong>M:N is the one that needs its own relation.</strong> Everything else becomes a column.</li>
+      <li><strong>ER diagrams are where the thinking happens.</strong> B1 was half of Part B for a reason — the schema in B2 follows from it almost mechanically.</li>
+      <li><strong>Pick a type from what the value is</strong>, not from what it looks like. E3 against E8 is the whole lesson.</li>
+    </ul>
+    <p class="muted">The full answer key, with the alternatives and the common mistakes written out, is posted on Canvas.</p>
+  </div>
+</section>
+
+</div><!-- /deck -->
+
+<nav class="nav" aria-label="Slide navigation">
+  <button type="button" id="prev">&larr; Prev</button>
+  <button type="button" id="next">Next &rarr;</button>
+  <span class="count"><span id="cur">1</span> / <span id="tot">37</span></span>
+  <span class="title" id="navTitle"></span>
+  <span class="muted" style="opacity:.7">&larr; &rarr; or space to move</span>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+  document.body.classList.add("js");
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var live   = document.getElementById("live");
+  var cur    = document.getElementById("cur");
+  var tot    = document.getElementById("tot");
+  var navTitle = document.getElementById("navTitle");
+  var prevBtn = document.getElementById("prev");
+  var nextBtn = document.getElementById("next");
+  var i = 0;
+
+  tot.textContent = slides.length;
+
+  function labelOf(n){
+    var l = slides[n].getAttribute("aria-label") || "";
+    return l.replace(/^Slide\s*\d+:\s*/,"");
+  }
+
+  function show(n, announce){
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){ s.classList.toggle("active", k === n); });
+    i = n;
+    cur.textContent = n + 1;
+    navTitle.textContent = labelOf(n);
+    prevBtn.disabled = (n === 0);
+    nextBtn.disabled = (n === slides.length - 1);
+    if (history.replaceState) history.replaceState(null, "", "#" + slides[n].id);
+    if (announce && live) live.textContent = "Slide " + (n + 1) + " of " + slides.length + ": " + labelOf(n);
+  }
+
+  function fromHash(){
+    var id = (location.hash || "").replace("#","");
+    for (var k = 0; k < slides.length; k++){ if (slides[k].id === id) return k; }
+    return 0;
+  }
+
+  prevBtn.addEventListener("click", function(){ show(i - 1, true); });
+  nextBtn.addEventListener("click", function(){ show(i + 1, true); });
+
+  document.addEventListener("keydown", function(e){
+    var t = e.target;
+    if (t && (t.tagName === "BUTTON" || t.tagName === "INPUT" || t.tagName === "TEXTAREA")){
+      if (e.key === " " || e.key === "Enter") return;
+    }
+    switch (e.key){
+      case "ArrowRight": case "PageDown": case " ": show(i + 1, true); e.preventDefault(); break;
+      case "ArrowLeft":  case "PageUp":          show(i - 1, true); e.preventDefault(); break;
+      case "Home": show(0, true); e.preventDefault(); break;
+      case "End":  show(slides.length - 1, true); e.preventDefault(); break;
+    }
+  });
+
+  window.addEventListener("hashchange", function(){ show(fromHash(), true); });
+
+  // Diagram overlays on the Part A slide
+  Array.prototype.forEach.call(document.querySelectorAll(".ctl button[data-overlay]"), function(btn){
+    btn.addEventListener("click", function(){
+      var svg = document.getElementById(btn.getAttribute("data-target"));
+      if (!svg) return;
+      var cls = "show-" + btn.getAttribute("data-overlay");
+      var on  = !svg.classList.contains(cls);
+      svg.classList.toggle(cls, on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      if (live) live.textContent = btn.textContent.trim() + (on ? ": shown." : ": hidden.");
+    });
+  });
+
+  // Printing must show every slide.
+  function beforePrint(){ slides.forEach(function(s){ s.classList.add("active"); }); }
+  function afterPrint(){ show(i, false); }
+  window.addEventListener("beforeprint", beforePrint);
+  window.addEventListener("afterprint", afterPrint);
+  if (window.matchMedia){
+    var mq = window.matchMedia("print");
+    if (mq.addEventListener) mq.addEventListener("change", function(e){ e.matches ? beforePrint() : afterPrint(); });
+  }
+
+  show(fromHash(), false);
+})();
+</script>
+</body>
+</html>

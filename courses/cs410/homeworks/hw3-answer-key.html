@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homework 3 · Answer Key — Bookmark Site — Normalization and Physical Design · CS 410/510</title>
+<style>
+/* =============================================================================
+   CS 410/510 Databases — homework stylesheet
+   Shared by every hw*.yaml build. build_hw.py inlines this into each output
+   HTML so the deliverable is a single self-contained file for Canvas.
+
+   House tokens match the lecture decks. Orange (--orange) is reserved for exam
+   accents and is deliberately NOT used on homework sheets.
+   ============================================================================= */
+:root{
+  --blue:#0033A0; --blue-ink:#00246B; --orange:#D64309;
+  --ink:#14181F; --muted:#4A5160; --line:#C9D2E0;
+  --bg:#ffffff; --surface:#F4F6FB; --tint:#EAF0FB;
+  --serif:"Charter","Bitstream Charter","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular","Cascadia Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--sans);
+  font-size:18px;line-height:1.55}
+.skip{position:absolute;left:-999px;top:auto}
+.skip:focus{left:12px;top:12px;z-index:30;background:#fff;color:var(--blue-ink);
+  padding:8px 14px;border:2px solid var(--blue);border-radius:6px}
+
+.wrap{max-width:820px;margin:0 auto;padding:18px 20px 56px}
+
+/* ---- masthead ---- */
+.topbar{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;
+  border-top:6px solid var(--blue);padding:14px 2px 12px}
+.topbar .course{font-weight:700;color:var(--blue-ink)}
+.topbar .where{color:var(--muted);font-size:.92rem}
+.unit-tag{display:inline-block;font-size:.78rem;font-weight:700;color:var(--blue-ink);
+  background:var(--tint);border:1px solid var(--blue);border-radius:5px;padding:1px 8px}
+
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:14px;
+  padding:34px 40px}
+
+h1{font-family:var(--serif);font-weight:700;font-size:2.05rem;line-height:1.1;
+  margin:0 0 6px;color:var(--ink)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;
+  color:var(--muted);font-size:.96rem;margin:0 0 18px;
+  padding-bottom:16px;border-bottom:2px solid var(--line)}
+.meta .pts{font-weight:700;color:var(--blue-ink)}
+.meta .due{font-weight:600;color:var(--ink)}
+
+h2{font-family:var(--serif);font-weight:700;font-size:1.5rem;line-height:1.15;
+  margin:34px 0 4px;color:var(--ink);
+  display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+h2 .badge{flex:none;font-family:var(--sans);font-weight:700;font-size:.8rem;
+  color:#fff;background:var(--blue);border-radius:999px;padding:3px 12px;
+  white-space:nowrap}
+h3{font-family:var(--sans);font-weight:700;font-size:1.06rem;margin:22px 0 6px;
+  color:var(--blue-ink)}
+h3 .sub-pts{font-weight:600;color:var(--muted);font-size:.9rem}
+
+p{max-width:66ch;margin:0 0 12px}
+ul,ol{max-width:66ch;margin:0 0 12px;padding-left:1.25rem}
+li{margin:7px 0}
+li ul,li ol{margin:6px 0}
+.lead{font-size:1.1rem;color:var(--muted);max-width:62ch}
+.term{color:var(--blue-ink);font-weight:700}
+code{font-family:var(--mono);
+  font-size:.92em;background:var(--tint);border:1px solid var(--line);
+  border-radius:4px;padding:.5px 5px}
+.scenario{border-left:5px solid var(--blue);background:var(--surface);
+  border-radius:0 9px 9px 0;padding:2px 18px;margin:12px 0;font-style:italic;
+  color:var(--ink)}
+.scenario p{max-width:60ch}
+
+/* ---- block-level code (DDL, SQL listings) ---------------------------------
+   New in HW2. A `code` block renders here. Unlike inline `code`, the text is
+   escaped but NOT run through the **term** / *emph* markup, so SQL wildcards
+   (SELECT *) and operators survive verbatim. Scrolls, never wraps, and stays
+   whole across a page break. --------------------------------------------- */
+pre.codeblock{font-family:var(--mono);font-size:.86rem;line-height:1.5;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  border-left:4px solid var(--blue);border-radius:8px;padding:12px 16px;
+  margin:12px 0;overflow-x:auto;white-space:pre;tab-size:2}
+pre.codeblock code{background:none;border:none;padding:0;font-size:1em}
+
+.callout{background:var(--surface);border:1px solid var(--line);
+  border-left:5px solid var(--blue);border-radius:9px;padding:12px 16px;margin:16px 0}
+.callout h4{margin:0 0 4px;font-family:var(--sans);font-size:1rem;color:var(--blue-ink)}
+.callout p:last-child,.callout ul:last-child,.callout ol:last-child{margin-bottom:0}
+
+.deliver{display:flex;gap:10px;align-items:flex-start;
+  background:var(--tint);border:1px solid var(--blue);border-radius:9px;
+  padding:11px 15px;margin:14px 0}
+.deliver .lbl{flex:none;font-weight:700;color:var(--blue-ink);font-size:.82rem;
+  border-right:1px solid var(--blue);padding-right:12px}
+.deliver p{margin:0;color:var(--ink);font-size:.96rem}
+
+/* ---- points summary ---- */
+table.pts-tbl{border-collapse:collapse;width:100%;font-size:.95rem;margin:6px 0 4px}
+table.pts-tbl caption{text-align:left}
+table.pts-tbl th,table.pts-tbl td{border:1px solid var(--line);padding:8px 12px;text-align:left}
+table.pts-tbl thead th{background:var(--blue);color:#fff;font-weight:600}
+table.pts-tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.pts-tbl tfoot td{font-weight:700;background:var(--tint);color:var(--blue-ink)}
+
+.figcap{color:var(--muted);font-size:.86rem;margin:6px 2px 0}
+
+@media (max-width:640px){
+  body{font-size:16px}
+  .sheet{padding:22px 18px}
+  h2{flex-direction:column;gap:4px}
+}
+@media (prefers-contrast:more){
+  :root{--muted:#242830;--line:#3d4450}
+  .unit-tag,.callout,.deliver,pre.codeblock,table.pts-tbl th,table.pts-tbl td{border-color:#000}
+}
+
+@page{size:letter;margin:18mm}
+@media print{
+  body{background:#fff;font-size:11pt}
+  .skip{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .sheet{border:none;border-radius:0;padding:0}
+  h2{break-after:avoid}
+  .callout,.deliver,.scenario,pre.codeblock,table.pts-tbl{break-inside:avoid}
+  a{color:inherit;text-decoration:none}
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the assignment</a>
+
+<div class="wrap">
+  <div class="topbar">
+    <span class="unit-tag">Instructor copy · not for distribution</span>
+    <span class="course">CS 410/510 Databases</span>
+    <span class="where">Fall 2026 · Elmasri &amp; Navathe, Ch. 14–17</span>
+  </div>
+
+  <main id="main" class="sheet">
+    <h1>Homework 3 · Answer Key</h1>
+    <p class="meta">
+      <span class="pts">100 points</span>
+      <span>Instructor copy — do not post to Canvas</span>
+    </p>
+
+    <p class="lead">Worked solutions, point breakdowns, and the errors to expect. Where a question admits more than one correct answer, the alternatives are given explicitly and all earn full credit.</p>
+
+    <div class="callout"><h4>Grading philosophy for this assignment</h4><p>Parts 2 and 3 are mechanical and have verifiable answers; grade them strictly, but award most of the credit for a correct <em>method</em> carrying an arithmetic slip. Parts 4 and 5 are judgment questions with defensible ranges — grade the reasoning, not the number. Several questions below have <span class="term">more than one correct answer</span>; each is flagged where it occurs.</p></div>
+
+    <table class="pts-tbl">
+      <caption class="figcap">What each part is worth.</caption>
+      <thead>
+        <tr><th scope="col">Part</th><th scope="col">Task</th><th scope="col" class="num">Points</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Anomalies</td><td class="num">12</td></tr>
+        <tr><td>2</td><td>Functional Dependencies</td><td class="num">22</td></tr>
+        <tr><td>3</td><td>Normalization</td><td class="num">26</td></tr>
+        <tr><td>4</td><td>Storage and Index Selection</td><td class="num">28</td></tr>
+        <tr><td>5</td><td>Denormalizing Against the Workload</td><td class="num">12</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="2">Total</td><td class="num">100</td></tr>
+      </tfoot>
+    </table>
+
+    
+
+    <h2>Part 1 &nbsp;·&nbsp; Anomalies <span class="badge">12 points</span></h2>
+      <p>The key of <code>BOOKMARK_FEED</code> is <code>(username, url, tag)</code> — established in 2.1, but students can see informally here that a row is identified by which tag a user put on which bookmark. Every anomaly follows from that key forcing user facts, bookmark facts, and cache facts to exist only alongside a tag.</p>
+      <p><span class="term">Insertion anomaly.</span> Any of the following earns full credit:</p>
+      <ul><li>A user who registers but has saved nothing cannot be recorded at all — storing <code>email</code> and <code>joined</code> requires inventing a <code>url</code> and a <code>tag</code>, and neither can be NULL because both are part of the primary key (entity integrity).</li><li>A bookmark with no tags yet cannot be stored without a NULL <code>tag</code>, again barred by entity integrity.</li><li>A cache attempt on a URL that nobody has bookmarked cannot be recorded.</li></ul>
+      <p><span class="term">Deletion anomaly.</span> If a user removes the last tag from their only bookmark, the row disappears and the database loses that user's <code>email</code> and <code>joined</code> entirely — facts that have nothing to do with tagging. Equivalently, deleting the last row mentioning a URL destroys the cache record for a page that is still cached on disk.</p>
+      <p><span class="term">Modification anomaly.</span> A user changes their email address. <code>email</code> is repeated once per (bookmark, tag) row, so a user with 40 bookmarks averaging three tags each requires roughly 120 identical updates. If one is missed, the same <code>username</code> now carries two different emails — which violates F1 and leaves the database in a state no query can interpret correctly.</p>
+      <div class="callout"><h4>Accept the shape, not the wording</h4><p>Students need not use the textbook's exact examples. Require only that the example <span class="term">names specific attributes</span> and says what concretely goes wrong. Reject answers that merely restate the definition of the anomaly type ("you can't insert some data") — the question explicitly asks for an example, not a description.</p></div>
+      <p><span class="term">The two guidelines.</span> The expected pair is:</p>
+      <ul><li><span class="term">GL1 — semantics of attributes.</span> One relation should model one entity or relationship type. This relation fuses four: the user, the bookmark, the cache, and the tag application.</li><li><span class="term">GL2 — reducing redundant information.</span> <code>email</code>, <code>joined</code>, <code>title</code>, <code>description</code>, and all three cache attributes are stored repeatedly, which is what makes the modification anomaly possible.</li></ul>
+      <p><span class="term">GL3 (reducing NULLs)</span> is also defensible — bookmarks with no tags and URLs with no cache both force NULLs — and earns full credit if argued. <span class="term">GL4 (no spurious tuples)</span> is <em>not</em> correct here and should not be accepted: the relation is universal, so no join is being performed and no spurious tuples can arise. That distinction is worth a comment on the script, because it returns in 3.4.</p>
+      <div class="deliver"><span class="lbl">Rubric</span><p>3 points per anomaly (1 for naming the right type, 2 for a concrete attribute-level example) = 9. 3 points for the two guidelines, 1.5 each, full credit for GL1/GL2/GL3 in any combination of two, zero for GL4.</p></div>
+
+      <h2>Part 2 &nbsp;·&nbsp; Functional Dependencies <span class="badge">22 points</span></h2>
+      <h3>2.1 &nbsp; Closures and Candidate Keys <span class="sub-pts">— 10 points</span></h3>
+      <pre class="codeblock"><code>{username}+
+  start                                   { username }
+  F1: username -&gt; email, joined           { username, email, joined }
+  F2, F3 add nothing new
+  = { username, email, joined }
+
+{url, tag}+
+  start                                   { url, tag }
+  F5: url -&gt; cached_on, cache_status, page_bytes
+  = { url, tag, cached_on, cache_status, page_bytes }
+
+{email, url}+
+  start                                   { email, url }
+  F2: email -&gt; username                   + username
+  F3: email -&gt; joined                     + joined
+  F4: username, url -&gt; title, description, saved_on, private
+  F5: url -&gt; cached_on, cache_status, page_bytes
+  = every attribute EXCEPT tag</code></pre><p class="figcap">The three required closures.</p>
+      <p>The third closure is the instructive one: <code>{email, url}</code> determines eleven of the twelve attributes and still is not a superkey. <code>tag</code> is the only thing missing, and nothing can supply it.</p>
+      <p><span class="term">Candidate keys.</span> There are exactly two:</p>
+      <pre class="codeblock"><code>K1 = (username, url, tag)
+K2 = (email,    url, tag)</code></pre>
+      <p><em>Superkey:</em> adding <code>tag</code> to <code>{username, url}+</code> (all but <code>tag</code>) yields all twelve attributes; likewise for <code>{email, url}+</code>.</p>
+      <p><em>Minimality for K1</em> — drop each attribute in turn:</p>
+      <pre class="codeblock"><code>{url, tag}+      = url, tag, cached_on, cache_status, page_bytes   -- no
+{username, tag}+ = username, tag, email, joined                     -- no
+{username, url}+ = everything except tag                            -- no</code></pre>
+      <p>K2 is symmetric, because F1 and F2 make <code>username</code> and <code>email</code> interchangeable determinants. For a complete argument that there are <span class="term">no others</span>, the clean move is: <code>tag</code> and <code>url</code> appear on the right-hand side of no FD, so neither can ever be derived and both must be in every key. <code>{url, tag}+</code> supplies no user attribute, so every key must also contain something that determines <code>username</code> — only <code>username</code> or <code>email</code> does. Hence exactly two keys.</p>
+      <p><span class="term">Prime attributes:</span> <code>username</code>, <code>email</code>, <code>url</code>, <code>tag</code>.</p>
+      <div class="callout"><h4>The common error</h4><p>Most students will find K1 and stop. Finding only one key is worth partial credit, but the missed K2 matters: 3.1 and the 2NF argument depend on knowing that <code>email</code> is prime, and a student who thinks <code>email</code> is non-prime will misclassify <code>email → joined</code>.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>2 points per closure = 6. 3 points for both candidate keys with minimality shown (1 if only K1 is found, even if well argued). 1 point for the correct set of prime attributes.</p></div>
+      <h3>2.2 &nbsp; Minimal Cover <span class="sub-pts">— 8 points</span></h3>
+      <p><span class="term">Stage 1 — canonical form.</span> Splitting every right-hand side gives twelve dependencies:</p>
+      <pre class="codeblock"><code>username      -&gt; email            url           -&gt; cached_on
+username      -&gt; joined           url           -&gt; cache_status
+email         -&gt; username         url           -&gt; page_bytes
+email         -&gt; joined           username, url -&gt; page_bytes
+username, url -&gt; title            username, url -&gt; saved_on
+username, url -&gt; description      username, url -&gt; private</code></pre>
+      <p><span class="term">Stage 2 — remove extraneous left-hand-side attributes.</span> Only one FD has any:</p>
+      <pre class="codeblock"><code>username, url -&gt; page_bytes
+  is username extraneous?  {url}+ = url, cached_on, cache_status, page_bytes
+  page_bytes is already there  -&gt;  YES, drop username
+  reduces to  url -&gt; page_bytes, a duplicate of an existing FD
+
+username, url -&gt; title  (and description, saved_on, private)
+  drop username?  {url}+ has no title     -&gt; needed
+  drop url?       {username}+ has no title -&gt; needed
+  both attributes stay</code></pre>
+      <p><span class="term">Stage 3 — remove redundant dependencies.</span> One falls:</p>
+      <pre class="codeblock"><code>username -&gt; joined
+  remove it, then {username}+ = username, email  (via username -&gt; email)
+                               + joined          (via email -&gt; joined)
+  joined is still derivable  -&gt;  REDUNDANT, remove</code></pre>
+      <p><span class="term">A minimal cover (10 dependencies):</span></p>
+      <pre class="codeblock"><code>username      -&gt; email
+email         -&gt; username
+email         -&gt; joined
+username, url -&gt; title
+username, url -&gt; description
+username, url -&gt; saved_on
+username, url -&gt; private
+url           -&gt; cached_on
+url           -&gt; cache_status
+url           -&gt; page_bytes</code></pre>
+      <div class="callout"><h4>This answer is not unique — grade the justification</h4><p><code>username → joined</code> and <code>email → joined</code> are mutually redundant: whichever is examined first is the one removed. A student who keeps <code>username → joined</code> and drops <code>email → joined</code> has an <span class="term">equally correct</span> minimal cover and must receive full marks. Both covers have ten dependencies. What is not acceptable is removing <em>both</em> — a quick check shows <code>joined</code> then becomes underivable from anything.</p>
+      <p>Note also that the order of stages matters and is not interchangeable: a student who removes redundant FDs before reducing left-hand sides can reach a non-minimal result.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>2 points for correct canonical form (12 FDs). 3 points for stage 2, identifying <code>username</code> as extraneous in <code>username, url → page_bytes</code>. 3 points for stage 3 with a correct redundancy argument. Deduct 2 if both <code>joined</code> dependencies were removed; deduct nothing for choosing the other of the two valid covers.</p></div>
+      <h3>2.3 &nbsp; Armstrong's Axioms <span class="sub-pts">— 4 points</span></h3>
+      <pre class="codeblock"><code>1.  url -&gt; {cached_on, cache_status, page_bytes}       given (F5)
+2.  {cached_on, cache_status, page_bytes}
+      -&gt; cache_status                                  reflexivity
+3.  url -&gt; cache_status                                transitivity (1, 2)
+4.  {username, url} -&gt; {username, cache_status}        augmentation of (3)
+                                                         by username
+5.  {username, cache_status} -&gt; cache_status           reflexivity
+6.  {username, url} -&gt; cache_status                    transitivity (4, 5)</code></pre><p class="figcap">Six steps using only the three axioms.</p>
+      <p>Steps 2 and 5 are where the derived <span class="term">decomposition</span> rule would normally be invoked; the question requires deriving it, and reflexivity is exactly that derivation. A student who writes "decomposition" without justifying it from reflexivity loses one point, since that is the entire content of the exercise.</p>
+      <p>Shorter routes exist and are fine — for instance augmenting F5 by <code>username</code> first and then applying reflexivity once. Any derivation that names a valid axiom at every step earns full credit.</p>
+      <div class="deliver"><span class="lbl">Rubric</span><p>4 points for a complete derivation with every axiom correctly named. Deduct 1 for an unjustified decomposition or union step; deduct 2 for invoking a rule that is not an axiom and not derived.</p></div>
+
+      <h2>Part 3 &nbsp;·&nbsp; Normalization <span class="badge">26 points</span></h2>
+      <h3>3.1 &nbsp; Highest Normal Form <span class="sub-pts">— 6 points</span></h3>
+      <p><code>BOOKMARK_FEED</code> is in <span class="term">1NF only</span>. All attributes are atomic, so 1NF holds; 2NF fails.</p>
+      <p>Any of the following is a valid witness, and each is a <span class="term">partial dependency</span> — a non-prime attribute determined by a proper subset of a candidate key:</p>
+      <pre class="codeblock"><code>url           -&gt; cache_status    url is a proper subset of (username, url, tag)
+                                 cache_status is non-prime
+username      -&gt; email           WRONG witness -- email IS prime
+username      -&gt; joined          joined is non-prime; username is a
+                                 proper subset of the key   -&gt; valid
+username, url -&gt; title           title is non-prime         -&gt; valid</code></pre>
+      <div class="callout"><h4>The trap</h4><p><code>username → email</code> is <span class="term">not</span> a 2NF violation, because <code>email</code> is a prime attribute — it belongs to candidate key K2. A student who cites it has almost certainly missed K2 back in 2.1. Mark it wrong here, but if they found only one key in 2.1 the error is already paid for; do not double-penalize.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>2 points for "1NF". 3 points for a valid violating dependency. 1 point for correctly classifying it as partial rather than transitive. Zero for the dependency mark if <code>username → email</code> is the only witness offered.</p></div>
+      <h3>3.2 &nbsp; Decomposition to 3NF <span class="sub-pts">— 10 points</span></h3>
+      <p>Grouping the minimal cover by left-hand side gives four candidate relations:</p>
+      <pre class="codeblock"><code>username      -&gt;  email                        R1(username, email)
+email         -&gt;  username, joined             R2(email, username, joined)
+username, url -&gt;  title, description,
+                  saved_on, private            R3(username, url, title,
+                                                  description, saved_on,
+                                                  private)
+url           -&gt;  cached_on, cache_status,
+                  page_bytes                   R4(url, cached_on,
+                                                  cache_status, page_bytes)</code></pre>
+      <p><span class="term">Subsumption.</span> R1 ⊆ R2, so R1 is dropped. <span class="term">Key preservation.</span> No remaining relation contains a candidate key of the original — both K1 and K2 contain <code>tag</code>, which appears in none of R2–R4 — so the algorithm adds a relation consisting of one candidate key.</p>
+      <p><span class="term">The resulting 3NF schema:</span></p>
+      <pre class="codeblock"><code>USER(username, email, joined)
+    PK  username          alternate key  email
+
+BOOKMARK(username, url, title, description, saved_on, private)
+    PK  (username, url)   FK  username -&gt; USER(username)
+
+CACHE(url, cached_on, cache_status, page_bytes)
+    PK  url
+
+BOOKMARK_TAG(username, url, tag)
+    PK  (username, url, tag)
+    FK  (username, url) -&gt; BOOKMARK(username, url)</code></pre>
+      <p>Note that <code>BOOKMARK.url</code> is <span class="term">not</span> a foreign key to <code>CACHE</code>. The scenario says caching is optional, so a bookmark may reference a URL with no cache row. The dependency runs the other way if anywhere, and a student who adds the FK in that direction should be asked to justify it — accept the answer if they state the assumption that every bookmarked URL is cached.</p>
+      <div class="callout"><h4>The comparison question — what to look for</h4><p>This schema is, essentially, the one a competent student would have drawn freehand from the Part 1 description: user, bookmark, cache, tag. That recognition is the point of the sub-question and is where the credit sits.</p>
+      <p>The one difference worth drawing out is <code>CACHE</code>. A hand-drawn ER model almost always attaches the cache to the <em>bookmark</em>, because the prose says "each bookmark may have an associated cache". The FDs say otherwise — F5 keys the cache on <code>url</code> alone — so the algorithm produces a cache shared across users. A student who notices that the formal method corrected their instinct here has understood the entire exercise; a student who notices nothing still gets the comparison marks if the schemas genuinely match.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>6 points for the four relations with correct keys (1.5 each). 2 points for naming both algorithm steps — the subsumption of R1 and the added key relation. 2 points for the comparison, of which 1 requires noticing a concrete difference rather than asserting a match.</p></div>
+      <h3>3.3 &nbsp; BCNF <span class="sub-pts">— 6 points</span></h3>
+      <p><span class="term">Candidate keys.</span> Two, and every attribute is prime:</p>
+      <pre class="codeblock"><code>{username, url, tag}+          = + tag_category via G1   = all four
+{username, url, tag_category}+ = + tag          via G2   = all four
+
+minimality: {url, tag}+, {username, tag}+, {username, url}+ all fall short,
+and symmetrically for tag_category.
+
+prime attributes = { username, url, tag, tag_category }  -- ALL of them</code></pre>
+      <p><span class="term">It is in 3NF.</span> A dependency <code>X → A</code> violates 3NF only when <code>X</code> is not a superkey <em>and</em> <code>A</code> is non-prime. Here every attribute is prime, so the second condition can never be met and no violation is possible. That one-line argument is the expected answer.</p>
+      <p><span class="term">It is not in BCNF.</span></p>
+      <pre class="codeblock"><code>G1:  tag -&gt; tag_category
+     {tag}+ = { tag, tag_category }  !=  all four attributes
+     so tag is NOT a superkey  -&gt;  BCNF violated</code></pre>
+      <p><span class="term">Decomposition</span> on the violating dependency:</p>
+      <pre class="codeblock"><code>TAG(tag, tag_category)              PK  tag
+BOOKMARK_TAG(username, url, tag)    PK  (username, url, tag)
+                                    FK  tag -&gt; TAG(tag)
+
+lossless: common attribute is tag, and {tag}+ = TAG exactly,
+          so tag is a superkey of TAG.</code></pre>
+      <p><span class="term">The lost dependency is G2</span>, <code>(username, url, tag_category) → tag</code>. No relation in the decomposition contains all four attributes, so the constraint cannot be checked without joining <code>BOOKMARK_TAG</code> back to <code>TAG</code>. In practice the database can no longer prevent a user from putting both <code>python</code> and <code>rust</code> on the same bookmark, even though both are in the <code>language</code> category and the rules allow only one per category. Enforcing it now requires an assertion or a trigger.</p>
+      <div class="callout"><h4>Why this question is here</h4><p>This is the canonical 3NF-but-not-BCNF shape, and it is the only place in the assignment where normalization makes something <em>worse</em>. The trade — BCNF buys redundancy elimination at the cost of a dependency you can no longer enforce cheaply — is the single most important idea in Unit 6. Students who reach the right decomposition but cannot say what was lost have missed it.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>1 point for both candidate keys. 1 for the 3NF argument (must appeal to all attributes being prime). 1 for identifying <code>tag → tag_category</code> with a superkey check. 1 for the decomposition. 2 for naming G2 as lost <em>and</em> stating a concrete consequence — 1 of these 2 for the consequence alone, since that is the learning objective.</p></div>
+      <h3>3.4 &nbsp; Lossless Join <span class="sub-pts">— 4 points</span></h3>
+      <pre class="codeblock"><code>Decomposition A       common attributes = { url }
+  {url}+ = { url, cached_on, cache_status, page_bytes }
+  superkey of A1?  no -- A1 contains username, email, joined, title, ...
+  superkey of A2?  no -- A2 contains tag, which is not in the closure
+  -&gt;  LOSSY
+
+Decomposition B       common attributes = { username }
+  {username}+ = { username, email, joined }  =  B1 exactly
+  superkey of B1?  YES
+  -&gt;  LOSSLESS</code></pre>
+      <p><span class="term">The spurious tuples.</span> Decomposition A splits the tag away from the user who applied it, keeping only the URL as the link. Suppose Alice bookmarks <code>example.com</code> and tags it <code>news</code>, while Bob bookmarks the same URL and tags it <code>tech</code>. A2 records that <code>example.com</code> carries the tags <code>news</code> and <code>tech</code>, with no trace of who applied which. Rejoining A1 and A2 on <code>url</code> pairs Alice with both tags and Bob with both tags, producing rows asserting that Alice tagged the page <code>tech</code> — a fact that was never true. The join invents data.</p>
+      <p>Accept any example with this shape: two users sharing a URL, and tags crossing between them. Students who say only "extra rows appear" without naming the false fact get half the available credit here.</p>
+      <div class="callout"><h4>Graduate students (CS 510) — the chase</h4><pre class="codeblock"><code>Columns:  un  em  jo  url  ti  de  sv  pr  tg  ca  st  pb
+
+Initial tableau
+  A1 row:  a   a   a   a    a   a   a   a   b1  b1  b1  b1
+  A2 row:  b2  b2  b2  a    b2  b2  b2  b2  a   a   a   a
+
+Apply F5 (url -&gt; cached_on, cache_status, page_bytes):
+  both rows agree on url (a), so equate ca, st, pb -&gt; all become a
+
+  A1 row:  a   a   a   a    a   a   a   a   b1  a   a   a
+  A2 row:  b2  b2  b2  a    b2  b2  b2  b2  a   a   a   a
+
+Apply F1, F2, F3 (username -&gt; ..., email -&gt; ...):
+  rows disagree on username and on email -- no rule fires
+Apply F4, F6 (username, url -&gt; ...):
+  rows disagree on username -- no rule fires
+
+No further change. Neither row is all-a.</code></pre>
+      <p>The final tableau contains no row of unsubscripted symbols, which is exactly the condition for a lossy decomposition. The chase therefore confirms the closure test, and a correct chase that contradicts the closure test means the student made an arithmetic error in one of the two — not that the methods disagree.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>1 point per decomposition for the correct verdict with a closure shown = 2. 2 points for the spurious-tuple description, 1 of which requires naming the false fact. CS 510: the chase is required, and an absent chase costs 2 of the 4.</p></div>
+
+      <h2>Part 4 &nbsp;·&nbsp; Storage and Index Selection <span class="badge">28 points</span></h2>
+      <h3>4.1 &nbsp; File Sizing <span class="sub-pts">— 4 points</span></h3>
+      <pre class="codeblock"><code>BOOKMARK
+  bfr    = floor(4096 / 200)        = floor(20.48)    = 20 records/block
+  blocks = ceil(8,000,000 / 20)                       = 400,000 blocks
+
+USER
+  bfr    = floor(4096 / 80)         = floor(51.2)     = 51 records/block
+  blocks = ceil(200,000 / 51)       = ceil(3921.57)   = 3,922 blocks</code></pre>
+      <p><span class="term">The rounding justification is the graded part.</span> The blocking factor <span class="term">floors</span> because records are unspanned — a record that does not fit entirely in the remaining space must start a new block, so the leftover 96 bytes in a <code>BOOKMARK</code> block stay empty. The block count <span class="term">ceilings</span> because the final, partly filled block is still a block and still costs an I/O to read. A student who writes both numbers correctly but justifies neither direction has answered half the question.</p>
+      <div class="deliver"><span class="lbl">Rubric</span><p>1 point per correct value = 4, minus up to 2 if neither rounding direction is justified. Accept 3,922 or 3,921.57 rounded up; reject a truncated 3,921.</p></div>
+      <h3>4.2 &nbsp; The Cost of W1 <span class="sub-pts">— 10 points</span></h3>
+      <pre class="codeblock"><code>1. Heap file, no index
+     must scan the entire file -- there is no way to know all of a
+     user's bookmarks have been found until the last block is read
+     = 400,000 block accesses
+
+2. Sorted on username, binary search
+     ceil(log2(400,000)) = ceil(18.61) = 19 accesses to locate the block
+     40 matching records at bfr 20 occupy 2 contiguous blocks
+     = 19 + 2  ~  21 block accesses
+
+3. Heap + secondary B+-tree on username (3 levels)
+     3 accesses to walk the tree to the leaf
+     40 record pointers, each to a different block
+     = 3 + 40  =  43 block accesses
+
+Ranking:  sorted (21)  &lt;  secondary index (43)  &lt;&lt;  heap (400,000)</code></pre>
+      <p><span class="term">Why the index loses.</span> A secondary index on a heap is excellent at <em>finding</em> records and bad at <em>fetching</em> them. It hands back 40 pointers to 40 records scattered across 40 different blocks, so the fetch costs one I/O apiece and dominates everything else. The sorted file spends a few more I/Os on the search but then gets all 40 records from 2 blocks, because they are physically adjacent. Once the match set is larger than a handful of records, physical clustering beats index selectivity.</p>
+      <p><span class="term">The one change:</span> make it a <span class="term">clustering index</span> — keep the file ordered on <code>username</code> and index that order. The cost falls to roughly 2–3 index levels plus the 2 data blocks, about <span class="term">5 accesses</span>, beating both alternatives. A clustering index is also shallower, since it holds one entry per distinct <code>username</code> (200,000) rather than one per record (8,000,000).</p>
+      <div class="callout"><h4>Grade the ranking and the explanation, not the arithmetic</h4><p>Defensible variants: 19 + 1 = 20 if the student assumes the 40 records fit one block; 20 or 21 for a different binary-search convention; anything from 41 to 45 for the index depending on whether leaf-chain traversal is counted. All are correct. Also accept "heap costs 200,000 on average" <span class="term">only</span> if the student then notices that W1 needs <em>all</em> matches and corrects to a full scan — that is a sharper answer than the expected one.</p>
+      <p>What must be right is the <span class="term">ranking</span> and the reason the index loses. A student who computes 43 and then claims the index wins has not understood the question.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>2 points per cost estimate with stated assumptions = 6. 1 for the ranking. 3 for the explanation, of which 1 is for naming the clustering index as the fix. Do not deduct for arithmetic inside the ranges above.</p></div>
+      <h3>4.3 &nbsp; B+-Tree Fanout and Height <span class="sub-pts">— 8 points</span></h3>
+      <pre class="codeblock"><code>Internal node order p
+  p block pointers + (p-1) keys must fit one block:
+     6p + 20(p - 1) &lt;= 4096
+     26p - 20       &lt;= 4096
+     26p            &lt;= 4116
+     p              &lt;= 158.3      -&gt;   p = 158
+
+Leaf order q
+  q (key, record pointer) pairs + 1 next-leaf pointer:
+     (20 + 8)q + 6  &lt;= 4096
+     28q            &lt;= 4090
+     q              &lt;= 146.07     -&gt;   q = 146
+
+Levels, fully packed, 200,000 distinct usernames
+  leaves:  ceil(200,000 / 146) = 1,370 blocks
+  level 2: ceil(1,370 / 158)   =     9 blocks
+  level 3: ceil(9 / 158)       =     1 block  (root)
+  = 3 levels
+
+Levels at 69% occupancy
+  leaf capacity     = floor(146 x 0.69) = 100
+  internal capacity = floor(158 x 0.69) = 109
+  leaves:  ceil(200,000 / 100) = 2,000 blocks
+  level 2: ceil(2,000 / 109)   =    19 blocks
+  level 3: ceil(19 / 109)      =     1 block  (root)
+  = 3 levels -- UNCHANGED</code></pre>
+      <p><span class="term">The height does not change, and the reason is the point of the question.</span> Three levels at 69% occupancy span 109 × 109 × 100 ≈ 1.19 million keys, and at full packing 158 × 158 × 146 ≈ 3.6 million. Both are far above 200,000. The index would need roughly <span class="term">1.19 million distinct usernames</span> before a fourth level appeared. Occupancy costs space — the leaf level grew from 1,370 to 2,000 blocks, about 46% more — but barely touches height, because height falls off logarithmically in a fanout of over a hundred. This is why B+-tree lookups are quoted at three or four I/Os regardless of table size.</p>
+      <div class="callout"><h4>Where students go wrong</h4><p>The two frequent errors are using the <span class="term">record</span> pointer (8 bytes) in internal nodes instead of the <span class="term">block</span> pointer (6 bytes), and forgetting the next-leaf pointer in the leaf calculation. Each shifts the order slightly without changing the level count, so award the level marks even when an order is a few off — the conclusion survives, and noticing that it survives is itself worth a comment.</p>
+      <p>Students who index on 8,000,000 records rather than 200,000 distinct usernames get 4 levels. That is a defensible reading of a secondary index on a non-key attribute and earns full credit if stated — it just answers a slightly different question.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>2 points per order with the inequality shown = 4. 2 for the fully packed level count with per-level blocks. 2 for the 69% recomputation and an explicit "no, the height does not change" with a reason.</p></div>
+      <h3>4.4 &nbsp; Index Selection <span class="sub-pts">— 6 points</span></h3>
+      <p>There is no single right index set. A strong answer picks few indexes, types them correctly, and ties each to named queries. One good set:</p>
+      <pre class="codeblock"><code>1. BOOKMARK (username, saved_on)        clustering
+   serves W1 directly -- a user's bookmarks arrive already in save
+   order, so the sort disappears too. Also accelerates W2 and W4,
+   which count bookmarks per user, via contiguous runs.
+
+2. BOOKMARK_TAG (username, tag)         clustering
+   serves W6 -- one user's tag rows are contiguous and pre-grouped
+   by tag, so the per-tag count is a single scan of a short run.
+
+3. USER (username)                      primary
+   the file is ordered on its primary key; serves the USER lookups
+   that W2, W5 and W7 all perform after aggregating.
+
+4. SUBSCRIPTION (publisher)             clustering
+   serves W5 (subscriber counts per publisher are contiguous runs)
+   and W7 (the set of users who have at least one follower).
+
+5. USER (joined)                        secondary
+   serves W3. Optional and the weakest of the five -- see below.</code></pre>
+      <p><span class="term">The rejected index.</span> The expected answer is a secondary index on <code>BOOKMARK(saved_on)</code>. It looks useful because W1 mentions save dates, but no query in the workload filters by an absolute date range — W1 only <em>orders</em> by <code>saved_on</code> within a single user, which index 1 already delivers. Maintaining an 8,000,000-entry secondary index on every insert and delete buys nothing at all.</p>
+      <p>Equally good rejections: a secondary index on <code>BOOKMARK(username)</code>, superseded by the clustering index and shown to lose in 4.2; or index 5 above, on the grounds that <code>USER</code> is only 3,922 blocks, so W3's nightly full scan is cheaper than maintaining the index. A student who proposes four indexes and rejects the fifth with that argument has given the better answer.</p>
+      <div class="callout"><h4>Graduate students (CS 510) — W7 costs</h4><pre class="codeblock"><code>SUBSCRIPTION sizing
+  bfr    = floor(4096 / 40)            = 102 records/block
+  blocks = ceil(2,000,000 / 102)       = 19,608 blocks
+
+Strategy 1 -- block nested-loop anti-join (100-block buffer)
+  outer USER read once                 =  3,922
+  inner scanned ceil(3,922 / 98) = 41 times
+                  41 x 19,608          = 803,928
+  total                                ~ 807,850 block accesses
+  (a naive tuple-at-a-time loop is ~3.9 x 10^9 -- also acceptable
+   if the student states the assumption)
+
+Strategy 2 -- scan a secondary index on SUBSCRIPTION(publisher)
+  index entry = 20 + 8 = 28 bytes, leaf order 146
+  leaf blocks = ceil(2,000,000 / 146) = 13,699
+  plus a scan of USER                 =  3,922
+  total                               ~ 17,621 block accesses
+
+Winner: the index scan, by roughly 46x.</code></pre>
+      <p>The structural reason is what matters: the index is a narrow, sorted projection of exactly the column the anti-join needs, so it is read once instead of 41 times. Accept any buffer assumption, and accept a sort-merge strategy as a third answer if costed sensibly. Grade the factor as an order of magnitude, not a figure.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>3 points for up to five indexes correctly typed and tied to queries (deduct for proposing more than five, or for an index no query uses). 1 for the rejected index. 2 for its cost argument. CS 510: 2 of the 6 shift onto the W7 comparison, which must name a winner and a rough factor.</p></div>
+
+      <h2>Part 5 &nbsp;·&nbsp; Denormalizing Against the Workload <span class="badge">12 points</span></h2>
+      <div class="callout"><h4>Read this before grading Part 5</h4><p>Point 1 is a <span class="term">trap with a correct negative answer</span>, and it is the hardest thing on the assignment. Students who confidently name a broken normal form are wrong, and the ones who notice nothing is broken have understood something most of the class will not.</p></div>
+      <p><span class="term">1 — Does it break a normal form? No.</span></p>
+      <pre class="codeblock"><code>USER(username, email, joined, bookmark_count, subscriber_count)
+
+  username -&gt; email, joined, bookmark_count, subscriber_count
+  email    -&gt; username, joined, bookmark_count, subscriber_count
+
+Candidate keys: username, email.  Every determinant is a candidate key.
+-&gt;  USER is still in BCNF.  No normal form is violated.</code></pre>
+      <p>What <em>is</em> violated is an <span class="term">inter-relational integrity constraint</span>: <code>bookmark_count</code> must equal the number of <code>BOOKMARK</code> rows for that username, and <code>subscriber_count</code> the number of <code>SUBSCRIPTION</code> rows naming them as publisher. Normalization theory is built entirely on functional dependencies <em>within</em> a single relation, so it has no vocabulary for a constraint that spans relations and involves aggregation. The relevant authority is the informal guideline GL2 from Part 1 — do not store what you can derive — not any normal form.</p>
+      <p>Full credit also goes to a student who argues the counts are a form of redundancy equivalent to a transitive dependency on the <em>database</em> rather than the relation, provided they are explicit that BCNF still holds.</p>
+      <p><span class="term">2 — Which anomaly returns.</span> The modification anomaly from Part 1, in a new location.</p>
+      <p>Saving a bookmark is now two writes: the <code>BOOKMARK</code> insert and the <code>USER.bookmark_count</code> increment. If the second is lost — a crash between them, or two concurrent inserts both reading 40 and both writing 41 — the stored count disagrees with reality permanently, and nothing in the schema detects it. Concretely: Alice's row says 40 while <code>BOOKMARK</code> holds 41 of her rows, so W2 silently reports the wrong top ten and no query can tell.</p>
+      <p><span class="term">3 — What it costs to maintain.</span> Every one of these paths must now update a count:</p>
+      <pre class="codeblock"><code>bookmark_count     INSERT into BOOKMARK              +1
+                   DELETE from BOOKMARK              -1
+                   UPDATE of BOOKMARK.username       -1 old, +1 new
+                   bulk import / migration paths
+                   cascading delete of a USER
+
+subscriber_count   INSERT into SUBSCRIPTION          +1 on the publisher
+                   DELETE from SUBSCRIPTION          -1 on the publisher
+                   UPDATE of SUBSCRIPTION.publisher  -1 old, +1 new</code></pre>
+      <p>For correctness, each count update must sit in the <span class="term">same transaction</span> as the row change, and the pair must be atomic and isolated from concurrent writers — otherwise the lost-update problem gives a count that drifts downward forever. Students will not have Unit 8 vocabulary on Nov 9; accept "must happen together or not at all" and "two users saving at once can lose a count" without the formal terms. A student who names atomicity or lost updates is ahead of the schedule and should be told so.</p>
+      <p><span class="term">4 — When to ship it anyway.</span> The expected shape of the argument:</p>
+      <pre class="codeblock"><code>Cost WITHOUT the counters
+  W2, W4, W5 each aggregate a multi-million-row relation nightly
+  W2/W4 scan BOOKMARK      = 400,000 blocks each
+  W5 scans SUBSCRIPTION    =  19,608 blocks
+  ~ 820,000 block accesses per night
+
+Cost WITH the counters
+  ~2 extra accesses per bookmark insert (read + write the USER block)
+  at 50,000 inserts/day    = ~100,000 block accesses per day
+
+-&gt;  denormalizing wins by roughly 8x at this write volume.
+    It flips at roughly 400,000 writes/day, or if the aggregations
+    ran monthly (like W7) rather than nightly.</code></pre>
+      <p>W2 and W5 are the queries that push the decision, because they are the two that aggregate multi-million-row relations. W1 and W6 run constantly but never touch the counts and are irrelevant to the trade.</p>
+      <div class="callout"><h4>Both verdicts earn full marks — and one of them is better</h4><p><span class="term">Ship it</span> is the expected answer and is correct when the counts are maintained transactionally.</p>
+      <p><span class="term">Don't ship it</span> is also correct, and the strongest version is better engineering than the expected answer: run the nightly aggregation into a separate summary table instead. That keeps <code>USER</code> clean, confines the derived data to one place, and makes staleness explicit and bounded rather than hidden behind a counter that silently drifts. If a student proposes this, say so on the script — it is the answer a working engineer gives, and it anticipates the materialized-view layer that the capstone is built on.</p>
+      <p>What fails is an answer that argues about denormalization in the abstract without touching this schema, these dependencies, or these numbers. The question asks for a verdict grounded in Parts 2 and 4; an ungrounded verdict of either kind earns at most half.</p></div>
+      <div class="deliver"><span class="lbl">Rubric</span><p>3 points for point 1, of which 2 require recognizing that BCNF survives. 2 for the anomaly with a concrete example. 3 for the maintenance paths and the atomicity requirement. 4 for point 4, of which 2 require a quantified flip point tied to named queries. Half credit maximum for any answer that never references the student's own Part 2 or Part 4 results.</p></div>
+  </main>
+</div>
+</body>
+</html>
