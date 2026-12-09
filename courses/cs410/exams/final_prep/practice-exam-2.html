@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Exam 2 &middot; CS 410/510 Databases &middot; Fall 2026</title>
+<style>
+:root{
+  --blue:#0033A0; --blue-ink:#00246B; --brown:#7A2708; --exam:#D64309;
+  --ink:#14181F; --muted:#4A5160; --line:#C9D2E0;
+  --bg:#ffffff; --surface:#F4F6FB; --tint:#EAF0FB; --warm:#FDF0EA;
+  --key:#F2F7F2; --key-line:#B9D3BC; --key-ink:#1E5B2A;
+  --serif:"Charter","Bitstream Charter","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--sans);
+  font-size:16.5px;line-height:1.55}
+.skip{position:absolute;left:-999px;top:auto}
+.skip:focus{left:12px;top:12px;z-index:60;background:#fff;color:var(--blue-ink);
+  padding:8px 14px;border:2px solid var(--blue);border-radius:6px}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px 56px;background:var(--bg)}
+header.sheet{border-top:6px solid var(--exam);padding:16px 0 14px}
+header.sheet .course{font-weight:700;color:var(--blue-ink);font-size:.95rem}
+header.sheet h1{font-family:var(--serif);font-size:2rem;line-height:1.14;
+  margin:6px 0 8px;color:var(--ink)}
+header.sheet .meta{color:var(--muted);font-size:.92rem;margin:0 0 8px;max-width:72ch}
+.exam-tag{display:inline-block;font-size:.76rem;font-weight:700;color:#fff;
+  background:var(--exam);border:1px solid var(--exam);border-radius:5px;
+  padding:1px 9px;margin-right:7px;letter-spacing:.04em;text-transform:uppercase}
+p{margin:0 0 10px;max-width:74ch}
+ul,ol{margin:0 0 10px;padding-left:1.3rem}
+li{margin:5px 0;max-width:72ch}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface);
+  border:1px solid var(--line);border-radius:4px;padding:0 4px}
+/* ---- control bar ---- */
+.bar{position:sticky;top:0;z-index:40;background:var(--bg);
+  border-bottom:1px solid var(--line);padding:9px 0;margin-bottom:4px;
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.bar .lead{font-size:.86rem;color:var(--muted);margin:0}
+button{font:inherit}
+.allbtn{font-size:.86rem;font-weight:700;color:#fff;background:var(--blue);
+  border:1px solid var(--blue);border-radius:6px;padding:6px 14px;cursor:pointer}
+.allbtn:hover{background:var(--blue-ink)}
+.allbtn:focus-visible{outline:3px solid var(--exam);outline-offset:2px}
+.count{font-size:.82rem;color:var(--muted)}
+/* ---- structure ---- */
+h2.part{font-family:var(--serif);font-size:1.35rem;color:var(--blue-ink);
+  margin:30px 0 6px;padding-top:12px;border-top:2px solid var(--blue);
+  display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+h2.part .pts{font-family:var(--sans);font-size:.8rem;font-weight:700;
+  color:var(--exam);white-space:nowrap}
+h2.part.new{border-top-color:var(--exam);color:var(--exam)}
+h3.sec{font-family:var(--serif);font-size:1.08rem;color:var(--blue-ink);
+  margin:22px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+h3.sec .pts{font-family:var(--sans);font-size:.78rem;font-weight:700;
+  color:var(--muted);white-space:nowrap}
+.q{margin:16px 0 4px;break-inside:avoid}
+.q .stem{margin:0 0 7px}
+.q .stem .qn{color:var(--blue);font-weight:700}
+.q .stem .ptag{display:inline-block;font-size:.72rem;font-weight:700;
+  color:var(--muted);background:var(--surface);border:1px solid var(--line);
+  border-radius:4px;padding:0 6px;margin-left:5px;vertical-align:1px}
+.newtag{display:inline-block;font-size:.7rem;font-weight:700;color:#fff;
+  background:var(--exam);border-radius:4px;padding:1px 7px;vertical-align:2px;
+  letter-spacing:.04em;text-transform:uppercase;margin-left:6px}
+.grad{display:inline-block;font-size:.72rem;font-weight:700;color:#fff;
+  background:var(--blue);border-radius:4px;padding:1px 7px;vertical-align:2px;
+  letter-spacing:.04em}
+.note{background:var(--surface);border:1px solid var(--line);
+  border-left:5px solid var(--blue);border-radius:9px;padding:11px 15px;margin:14px 0}
+.note.exam{border-left-color:var(--exam);background:var(--warm)}
+.note h4{margin:0 0 4px;font-size:.95rem;color:var(--blue-ink)}
+.note.exam h4{color:var(--exam)}
+.note p:last-child{margin-bottom:0}
+.scenario{background:var(--surface);border:1px solid var(--line);
+  border-left:5px solid var(--blue);border-radius:9px;padding:11px 15px 11px 30px;margin:12px 0}
+/* ---- multiple choice ---- */
+.mcq ol{list-style:none;padding-left:0;margin:0 0 4px}
+.mcq li{display:flex;gap:9px;align-items:flex-start;margin:4px 0}
+.mcq .bub{flex:0 0 auto;width:16px;height:16px;border:1.5px solid var(--blue-ink);
+  border-radius:50%;margin-top:3px}
+.mcq .lt{flex:0 0 auto;font-weight:700;color:var(--blue-ink);width:1.1em}
+/* ---- code ---- */
+.code{font-family:var(--mono);font-size:.83rem;line-height:1.6;background:var(--surface);
+  border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;
+  padding:10px 13px;margin:9px 0;white-space:pre-wrap;overflow-x:auto}
+.code .cm{color:var(--muted)}
+.code .kw{color:var(--brown);font-weight:700}
+.rel{font-family:var(--mono);font-size:.84rem;line-height:1.75;
+  background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);
+  border-radius:8px;padding:11px 14px;margin:9px 0;white-space:pre-wrap;overflow-x:auto}
+.rel .k{color:var(--brown);font-weight:700}
+.rel .r{color:var(--blue-ink);font-weight:700}
+/* ---- tables ---- */
+table{border-collapse:collapse;width:100%;font-size:.87rem;margin:10px 0 14px}
+table caption{text-align:left;color:var(--muted);font-size:.83rem;padding-bottom:6px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+thead th{background:var(--blue);color:#fff;font-weight:600}
+.keycol{background:var(--tint);font-weight:700;color:var(--blue-ink)}
+td.ok{color:#1E5B2A;font-weight:700}
+td.no{color:var(--exam);font-weight:700}
+td.fill{background:#fff;min-width:5.5em}
+/* ---- figures ---- */
+figure{margin:12px 0 16px;border:1px solid var(--line);border-radius:9px;
+  background:#fff;padding:12px 14px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.84rem;margin-top:8px}
+/* ---- answer key ---- */
+.rev{font-size:.82rem;font-weight:700;color:var(--key-ink);background:var(--key);
+  border:1px solid var(--key-line);border-radius:6px;padding:4px 12px;cursor:pointer}
+.rev:hover{background:#E4EFE5}
+.rev:focus-visible{outline:3px solid var(--exam);outline-offset:2px}
+.key{background:var(--key);border:1px solid var(--key-line);
+  border-left:5px solid var(--key-ink);border-radius:9px;padding:11px 15px;margin:8px 0 4px}
+.key > h4{margin:0 0 6px;font-size:.78rem;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--key-ink)}
+.key p,.key li{max-width:74ch}
+.key p:last-child,.key ul:last-child,.key ol:last-child{margin-bottom:0}
+.key .code,.key .rel{background:#fff;border-left-color:var(--key-ink)}
+.key table{background:#fff}
+.key .why{font-size:.9rem;color:var(--muted);border-top:1px dashed var(--key-line);
+  padding-top:7px;margin-top:9px}
+.key .why b{color:var(--key-ink)}
+.ansline{font-weight:700;color:var(--key-ink)}
+@media (max-width:700px){
+  body{font-size:15.5px}
+  h2.part,h3.sec{flex-direction:column;gap:2px}
+}
+@media (prefers-contrast:more){
+  :root{--muted:#242830;--line:#3d4450;--key-line:#2f6b38}
+  .note,table th,table td,figure,.scenario,.key{border-color:#000}
+}
+@page{size:portrait;margin:15mm 14mm}
+@media print{
+  body{background:#fff;font-size:10pt}
+  .skip,.bar{display:none !important}
+  .wrap{max-width:none;padding:0}
+  .rev{display:none !important}
+  .key[hidden]{display:block !important}
+  h2.part{break-before:page;break-after:avoid}
+  h2.part#p1{break-before:auto}
+  h3.sec{break-after:avoid}
+  /* Only genuinely atomic things resist breaking. A question plus a
+     page-tall answer must be allowed to split, or every one of them
+     starts a fresh page and leaves the previous one half empty. */
+  .note,figure,table,.mcq{break-inside:avoid}
+  .q,.key,.code,.rel{break-inside:auto}
+  .code,.rel,.key,.q{orphans:3;widows:3}
+  /* overflow:auto makes a box unbreakable, which strands headings on
+     otherwise blank pages; nothing is clipped on paper anyway. */
+  .code,.rel{overflow:visible}
+  a{color:inherit;text-decoration:none}
+}
+
+/* ---- student mode: writable answer space ---- */
+.ans{border:1px solid var(--line);border-radius:8px;background:
+  repeating-linear-gradient(to bottom,#fff 0,#fff 26px,var(--line) 26px,var(--line) 27px);
+  margin:8px 0 16px}
+.ans.l2{height:54px}.ans.l3{height:81px}.ans.l4{height:108px}
+.ans.l5{height:135px}.ans.l6{height:162px}.ans.l8{height:216px}
+.ansbox{border:1px solid var(--line);border-radius:8px;background:#fff;
+  min-height:150px;margin:8px 0 16px}
+.ansbox.tall{min-height:300px}
+.ansbox.page{min-height:530px}
+.namebar{display:flex;gap:26px;flex-wrap:wrap;border:1px solid var(--line);
+  border-radius:8px;padding:13px 14px;margin:14px 0 18px;background:var(--surface)}
+.namebar span{font-size:.95rem;color:var(--muted)}
+.namebar b{color:var(--blue-ink)}
+.rule{border-bottom:1px solid var(--blue-ink);display:inline-block;min-width:18em}
+.scoretbl{max-width:470px}
+.scoretbl td.num,.scoretbl th.num{text-align:right;width:6.5em}
+.scoretbl tr.total td{font-weight:700;color:var(--blue-ink);background:var(--tint)}
+.scoretbl td.sc{background:#fff;width:7em}
+/* ---- key mode: answers always shown ---- */
+.keydoc .key{margin-top:6px}
+.keydoc .q{border-bottom:1px dotted var(--line);padding-bottom:10px}
+.instructor{background:#FCECEC;border:1px solid #E3A5A5;border-left:5px solid #A32020;
+  border-radius:9px;padding:11px 15px;margin:14px 0}
+.instructor h4{margin:0 0 4px;font-size:.95rem;color:#A32020}
+.instructor p:last-child{margin-bottom:0}
+@media print{
+  .ans,.ansbox{break-inside:avoid}
+  .q.fullpage{break-before:page}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#p1">Skip to Part 1</a>
+<div class="wrap">
+
+<header class="sheet">
+  <span class="exam-tag">Practice &middot; home</span>
+  <span class="course">CS 410/510 Databases &middot; Fall 2026 &middot; Boise State University</span>
+  <h1>Practice Exam 2</h1>
+  <p class="meta">Practice for the final, to work through at home. Same structure and same weight as the real thing. The answer key is a separate document, posted alongside this one &mdash; sit the exam first, under a clock, before you open it.</p>
+  <p class="meta">140 points. Write your answers in the space provided.</p>
+</header>
+<div class="namebar">
+  <span>Name <b class="rule">&nbsp;</b></span>
+</div>
+<table class="scoretbl">
+  <caption>For grader use.</caption>
+  <thead><tr><th scope="col">Part</th><th scope="col" class="num">Points</th><th scope="col" class="num">Score</th></tr></thead>
+  <tbody>
+    <tr><td>Part 1 &ndash; Interpreting a data model</td><td class="num">20</td><td class="sc"></td></tr>
+    <tr><td>Part 2 &ndash; Building a model</td><td class="num">34</td><td class="sc"></td></tr>
+    <tr><td>Part 3 &ndash; Concepts</td><td class="num">26</td><td class="sc"></td></tr>
+    <tr><td>Part 4 &ndash; Transactions</td><td class="num">32</td><td class="sc"></td></tr>
+    <tr><td>Part 5 &ndash; B+trees for data and indexing</td><td class="num">28</td><td class="sc"></td></tr>
+    <tr class="total"><td>Total</td><td class="num">140</td><td class="sc"></td></tr>
+  </tbody>
+</table>
+
+
+<h2 class="part" id="p1">Part 1 &middot; Interpreting a data model <span class="pts">20 points</span></h2>
+<p>Consider the following conceptual data model for a vehicle fleet.</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 430" role="img" aria-labelledby="fleetT fleetD" font-family="system-ui,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif">
+<title id="fleetT">Vehicle fleet E-R model</title>
+<desc id="fleetD">Driver is an entity with attributes licence_no (underlined as the key), name and phone. Vehicle is an entity with attributes vin (underlined as the key), make, model and year. Driver and Vehicle are joined by the relationship Operates, labelled 1 on the Driver side and n on the Vehicle side; the line from Operates to Vehicle is drawn heavy. Vehicle is connected by a single thin line to a circle containing the letter o, and from that circle lines run to two subclass entities: Car, which has the attribute passenger_seats, and Truck, which has the attribute payload_tons. Truck is joined to the relationship Garaged by a single thin line labelled n, and Garaged is joined to the entity Depot, labelled 1 on the Depot side. Depot has attributes depot_id (underlined as the key) and address.</desc>
+<style>
+ .ent{fill:#fff;stroke:#0033A0;stroke-width:2.2}
+ .att{fill:#fff;stroke:#00246B;stroke-width:1.6}
+ .rel{fill:#fff;stroke:#0033A0;stroke-width:2.2}
+ .ln{stroke:#00246B;stroke-width:1.6;fill:none}
+ .ln-total{stroke:#00246B;stroke-width:6;fill:none}
+ .kul{stroke:#14181F;stroke-width:1.3}
+ .tE{font-size:16px;font-weight:600;fill:#14181F;text-anchor:middle}
+ .tR{font-size:15px;font-weight:600;fill:#00246B;text-anchor:middle}
+ .tA{font-size:13.5px;fill:#14181F;text-anchor:middle}
+ .tC{font-size:14px;font-weight:700;fill:#7A2708;text-anchor:middle}
+ .tD{font-size:15px;font-weight:700;fill:#00246B;text-anchor:middle}
+</style>
+
+<!-- ===== DRIVER ===== -->
+<line class="ln" x1="64"  y1="94"  x2="126" y2="152"/>
+<line class="ln" x1="150" y1="80"  x2="152" y2="152"/>
+<line class="ln" x1="250" y1="92"  x2="206" y2="152"/>
+<ellipse class="att" cx="58"  cy="72"  rx="55" ry="22"/>
+<text class="tA" x="58"  y="77">licence_no</text>
+<line class="kul" x1="22" y1="80" x2="94" y2="80"/>
+<ellipse class="att" cx="152" cy="56"  rx="44" ry="21"/>
+<text class="tA" x="152" y="61">name</text>
+<ellipse class="att" cx="262" cy="72"  rx="42" ry="21"/>
+<text class="tA" x="262" y="77">phone</text>
+<rect class="ent" x="96" y="152" width="120" height="54" rx="2"/>
+<text class="tE" x="156" y="185">Driver</text>
+
+<!-- ===== OPERATES ===== -->
+<line class="ln" x1="216" y1="179" x2="252" y2="179"/>
+<text class="tC" x="234" y="171">1</text>
+<path class="rel" d="M 252 179 L 316 147 L 380 179 L 316 211 Z"/>
+<text class="tR" x="316" y="184">Operates</text>
+<line class="ln-total" x1="380" y1="179" x2="446" y2="179"/>
+<text class="tC" x="413" y="168">n</text>
+
+<!-- ===== VEHICLE ===== -->
+<line class="ln" x1="470" y1="98"  x2="488" y2="152"/>
+<line class="ln" x1="572" y1="98"  x2="542" y2="152"/>
+<line class="ln" x1="414" y1="258" x2="460" y2="207"/>
+<line class="ln" x1="606" y1="258" x2="558" y2="207"/>
+<ellipse class="att" cx="464" cy="76"  rx="42" ry="21"/>
+<text class="tA" x="464" y="81">make</text>
+<ellipse class="att" cx="578" cy="76"  rx="44" ry="21"/>
+<text class="tA" x="578" y="81">model</text>
+<ellipse class="att" cx="404" cy="278" rx="38" ry="21"/>
+<text class="tA" x="404" y="283">vin</text>
+<line class="kul" x1="390" y1="286" x2="418" y2="286"/>
+<ellipse class="att" cx="616" cy="278" rx="38" ry="21"/>
+<text class="tA" x="616" y="283">year</text>
+<rect class="ent" x="446" y="152" width="124" height="54" rx="2"/>
+<text class="tE" x="508" y="185">Vehicle</text>
+
+<!-- ===== SPECIALIZATION: single thin line (partial) + o (overlapping) ===== -->
+<line class="ln" x1="508" y1="206" x2="508" y2="250"/>
+<circle class="rel" cx="508" cy="268" r="18"/>
+<text class="tD" x="508" y="274">o</text>
+<line class="ln" x1="508" y1="286" x2="404" y2="344"/>
+<line class="ln" x1="508" y1="286" x2="614" y2="344"/>
+<rect class="ent" x="286" y="344" width="118" height="58" rx="2"/>
+<text class="tE" x="345" y="379">Car</text>
+<rect class="ent" x="604" y="344" width="122" height="58" rx="2"/>
+<text class="tE" x="665" y="379">Truck</text>
+<line class="ln" x1="300" y1="322" x2="330" y2="344"/>
+<ellipse class="att" cx="258" cy="300" rx="68" ry="24"/>
+<text class="tA" x="258" y="305">passenger_seats</text>
+<line class="ln" x1="754" y1="322" x2="716" y2="344"/>
+<ellipse class="att" cx="790" cy="300" rx="58" ry="24"/>
+<text class="tA" x="790" y="305">payload_tons</text>
+
+<!-- ===== GARAGED / DEPOT ===== -->
+<line class="ln" x1="726" y1="373" x2="802" y2="373"/>
+<text class="tC" x="764" y="365">n</text>
+<path class="rel" d="M 802 373 L 870 341 L 938 373 L 870 405 Z"/>
+<text class="tR" x="870" y="378">Garaged</text>
+<line class="ln" x1="870" y1="260" x2="870" y2="341"/>
+<text class="tC" x="881" y="306">1</text>
+<line class="ln" x1="820" y1="142" x2="844" y2="206"/>
+<line class="ln" x1="952" y1="150" x2="916" y2="206"/>
+<ellipse class="att" cx="812" cy="120" rx="48" ry="22"/>
+<text class="tA" x="812" y="125">depot_id</text>
+<line class="kul" x1="782" y1="128" x2="842" y2="128"/>
+<ellipse class="att" cx="966" cy="128" rx="48" ry="22"/>
+<text class="tA" x="966" y="133">address</text>
+<rect class="ent" x="808" y="206" width="124" height="54" rx="2"/>
+<text class="tE" x="870" y="239">Depot</text>
+</svg>
+  <figcaption>Fleet E-R model. Read the line weights as carefully as the
+  labels.</figcaption>
+</figure>
+
+<h3 class="sec">1.1 <span class="pts">8 points &middot; 2 pts each</span></h3>
+<div class="q">
+  <p class="stem"><span class="qn">1.1.1</span> List all entity types, and say what kind of generalization this is: total or partial, exclusive or overlapping.<span class="ptag">2 pts</span></p>
+<div class="ans l3"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">1.1.2</span> Can one vehicle be both a car and a truck?<span class="ptag">2 pts</span></p>
+<div class="ans l2"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">1.1.3</span> Must every vehicle be either a car or a truck?<span class="ptag">2 pts</span></p>
+<div class="ans l2"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">1.1.4</span> List all attributes associated with a Car, and all relationships it participates in.<span class="ptag">2 pts</span></p>
+<div class="ans l3"></div>
+</div>
+
+<h3 class="sec">1.2 <span class="pts">12 points</span></h3>
+<div class="q fullpage">
+  <p class="stem">Translate the fleet E-R model to the relational model. For each relation give its name, attributes, primary key and foreign keys. Then say which mapping option you chose for the specialization, and why the other option is a poor fit <em>here</em>.<span class="ptag">12 pts</span></p>
+<div class="ansbox page"></div>
+</div>
+
+<h2 class="part" id="p2">Part 2 &middot; Building a model <span class="pts">34 points</span></h2>
+<p>You will develop an E-R model for a veterinary clinic.</p>
+<div class="scenario">
+<ul>
+  <li>The clinic registers <strong>pets</strong>; each pet has a name, a
+  species, a date of birth, and other reasonable fields.</li>
+  <li>Pets belong to <strong>owners</strong>, each of which has a name and a
+  phone number (at least). A pet may be registered to more than one owner, and
+  an owner may have several pets.</li>
+  <li>Each pet has zero or more <strong>visits</strong>. A visit has a date and
+  time, a reason for the visit, and a status (open/closed). Every visit is
+  carried out by exactly one <strong>vet</strong>, who has a name and a
+  specialty.</li>
+  <li>A visit itemizes zero or more <strong>charge lines</strong>, each
+  recording a description and an amount. Charge lines are numbered within their
+  visit.</li>
+</ul>
+</div>
+
+<h3 class="sec">2.1 &middot; Conceptual model <span class="pts">14 points</span></h3>
+<div class="q fullpage">
+  <p class="stem">Using E-R syntax, draw a conceptual data model for this problem.<span class="ptag">14 pts</span></p>
+<div class="ansbox page"></div>
+</div>
+
+<h3 class="sec">2.2 &middot; SQL DDL <span class="pts">10 points</span></h3>
+<div class="q fullpage">
+  <p class="stem">Write SQL DDL for your data model. Include primary keys, foreign keys, suitable data types and appropriate NOT NULL.<span class="ptag">10 pts</span></p>
+<div class="ansbox page"></div>
+</div>
+
+<h3 class="sec">2.3 &middot; Queries <span class="pts">10 points</span></h3>
+<p>Write an SQL query for each of the following.</p>
+<div class="q">
+  <p class="stem"><span class="qn">2.3.1</span> Every pet that has not been seen in the last twelve months, with the name of one of its owners.<span class="ptag">5 pts</span></p>
+<div class="ans l5"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">2.3.2</span> The total amount charged per species per month over the last year, but only for pets registered to more than one owner.<span class="ptag">5 pts</span></p>
+<div class="ans l6"></div>
+</div>
+
+<h2 class="part" id="p3">Part 3 &middot; Concepts <span class="pts">26 points</span></h2>
+<h3 class="sec">Multiple choice <span class="pts">26 points &middot; 13 &times; 2 pts</span></h3>
+<p>Unless otherwise stated, select one answer for each question.</p>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.1</span> What does a <code>LEFT OUTER JOIN</code> return that the equivalent inner join does not?<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>Rows from the right table that match nothing on the left.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>Rows from the left table that match nothing on the right, padded with NULL.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>The same rows, but in a guaranteed order.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>Duplicate rows removed.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.2</span> Which statement about a candidate key is correct?<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>It is any set of attributes whose values are unique.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>It is a minimal superkey &mdash; remove any attribute and it stops determining the rest.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>There is exactly one per relation.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>It must be a single attribute.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.3</span> In Chen / Elmasri&ndash;Navathe notation, a double line from an entity to a relationship means:<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>The relationship is many-to-many.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>Every entity of that type must participate in the relationship.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>The entity is weak.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>The relationship has attributes of its own.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.4</span> How does <code>COUNT(column)</code> differ from <code>COUNT(*)</code>?<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>They are identical.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span><code>COUNT(column)</code> skips rows where that column is NULL.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span><code>COUNT(*)</code> is slower because it reads every column.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span><code>COUNT(column)</code> removes duplicates.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.5</span> A relation is in 2NF but not in 3NF when:<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>A non-key attribute depends on only part of a composite key.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>A non-key attribute depends on another non-key attribute.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>The relation has no primary key.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>Some attribute is multivalued.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.6</span> What does a <em>clustering</em> index change that a secondary index does not?<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>The order in which rows are physically stored in the file.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>The number of levels in the tree.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>Whether the index can be used for equality lookups.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>Whether NULLs are indexed.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.7</span> A query of the form <code>WHERE x NOT IN (SELECT y FROM T)</code> returns no rows at all when:<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>T is empty.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>Any value of y is NULL.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>x is NULL for every row.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>T has more rows than the outer table.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.8</span> Given &lt;R(ABCD), {A &rarr; B, B &rarr; C}&gt;, what is <code>A<sup>+</sup></code>, and is A a key?<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>A<sup>+</sup> = AB; A is a key.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>A<sup>+</sup> = ABC; A is a key.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>A<sup>+</sup> = ABC; A is not a key.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>A<sup>+</sup> = ABCD; A is a key.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.9</span> Which of these is <em>not</em> an operation of the basic relational algebra?<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>Projection</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>Selection</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>Sorting</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>Cartesian product</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.10</span> Which of the following are true of a foreign key? <span class="newtag">select all</span><span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>It must reference a primary key or a unique key in some relation.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>It may be NULL unless declared NOT NULL.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>It must have the same name as the column it references.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>It may consist of more than one column.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.11</span> At <code>READ COMMITTED</code>, two identical <code>SELECT</code> statements in one transaction can return different values because:<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>The first read was dirty.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>Another transaction committed a change between them.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>The isolation level was changed mid-transaction.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>The optimizer chose a different plan.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.12</span> What does <code>COMMIT</code> do to the locks a transaction holds?<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>Takes them.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>Releases them.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>Upgrades them to exclusive.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>Nothing; locks are released when the connection closes.</span></li>
+  </ol>
+
+</div>
+<div class="q mcq">
+  <p class="stem"><span class="qn">3.13</span> A view is best described as:<span class="ptag">2 pts</span></p>
+  <ol>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">a.</span><span>A copy of the query result, refreshed on a schedule.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">b.</span><span>A stored query that is run whenever the view is referenced.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">c.</span><span>An index maintained over several tables.</span></li>
+    <li><span class="bub" aria-hidden="true"></span><span class="lt">d.</span><span>A permission grant on a set of columns.</span></li>
+  </ol>
+
+</div>
+
+<h2 class="part new" id="p4">Part 4 &middot; Transactions <span class="pts">32 points</span></h2>
+<p>Every question uses the UNIVERSITY schema with a seat counter:</p>
+<div class="rel"><span class="r">COURSE</span>(<span class="k">CourseID</span>, Title, Capacity, Enrolled)
+<span class="r">STUDENT</span>(<span class="k">StudentID</span>, Name, Credits)
+<span class="r">ENROLLED_IN</span>(<span class="k">StudentID</span>, <span class="k">CourseID</span>, Grade)</div>
+<p>CS410 holds Capacity&nbsp;30 and Enrolled&nbsp;29. Assume MySQL/InnoDB with
+<code>autocommit = 0</code>.</p>
+
+<h3 class="sec">4.1 &middot; Which letter did you weaken? <span class="pts">4 points &middot; 1 pt each</span></h3>
+<div class="q">
+  <p class="stem">For each change, name the single ACID property it weakens and say what can now be lost.<span class="ptag">4 pts</span></p>
+
+<ol>
+  <li>You set <code>innodb_flush_log_at_trx_commit = 2</code> and throughput doubles.</li>
+  <li>You drop the <code>FOREIGN KEY</code> on <code>ENROLLED_IN.CourseID</code>
+  to speed up a bulk load.</li>
+  <li>You lower a reporting session to <code>READ UNCOMMITTED</code>.</li>
+  <li>Your import script runs ten thousand <code>INSERT</code>s with
+  <code>autocommit = 1</code> and dies halfway.</li>
+</ol><div class="ans l4"></div>
+</div>
+
+<h3 class="sec">4.2 &middot; Name the anomaly <span class="pts">10 points &middot; 2 pts each</span></h3>
+<p>For each situation, name the anomaly.</p>
+<div class="q">
+  <p class="stem"><span class="qn">4.2.1</span> A nightly report at <code>READ UNCOMMITTED</code> sums <code>Enrolled</code> across all courses and reports 4,812. The true committed total was 4,805; a bulk registration that was rolled back had briefly raised seven counters.<span class="ptag">2 pts</span></p>
+<div class="ans l2"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">4.2.2</span> A transaction reads <code>Capacity</code> for CS410 and gets 30. It does some work, reads <code>Capacity</code> again, and gets 35 &mdash; the registrar committed a room change in between.<span class="ptag">2 pts</span></p>
+<div class="ans l2"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">4.2.3</span> An audit transaction lists every course with <code>Enrolled &gt; Capacity</code> and finds none. It then recounts and finds one. No course it had already examined changed; a new course row was inserted and immediately overfilled.<span class="ptag">2 pts</span></p>
+<div class="ans l2"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">4.2.4</span> Two advisors are each granting the same student a 3-credit waiver. Both read <code>Credits</code> and get 120, both compute 123, and both write it. The student ends on 123.<span class="ptag">2 pts</span></p>
+<div class="ans l2"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">4.2.5</span> Departmental policy is that at least two sections of CS410 must stay open for late registration. Three sections are open. Two schedulers each read all three, each see the policy satisfied, and each close a different section. One section is left open.<span class="ptag">2 pts</span></p>
+<div class="ans l2"></div>
+</div>
+
+<h3 class="sec">4.3 &middot; Reaching for the right level <span class="pts">6 points</span></h3>
+<div class="q">
+  <p class="stem">For each of the five anomalies above, give the weakest isolation level that prevents it &mdash; or say that no level does, and name what you would do instead.<span class="ptag">6 pts</span></p>
+<div class="ans l4"></div>
+</div>
+
+<h3 class="sec">4.4 &middot; Repair the transaction <span class="pts">6 points</span></h3>
+<div class="q">
+  <p class="stem">A student is transferring from CS410 to CS452. This code loses seats and occasionally deadlocks. Rewrite it so that it is correct under concurrency, and say what the application must check.<span class="ptag">6 pts</span></p>
+
+<div class="code"><span class="kw">START TRANSACTION</span>;
+  <span class="kw">SELECT</span> Enrolled, Capacity <span class="kw">FROM</span> COURSE <span class="kw">WHERE</span> CourseID = 'CS452';
+  <span class="cm">-- application: if (Enrolled &lt; Capacity) then</span>
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled - 1 <span class="kw">WHERE</span> CourseID = 'CS410';
+  <span class="kw">UPDATE</span> COURSE <span class="kw">SET</span> Enrolled = Enrolled + 1 <span class="kw">WHERE</span> CourseID = 'CS452';
+  <span class="kw">DELETE FROM</span> ENROLLED_IN <span class="kw">WHERE</span> StudentID='S1009' <span class="kw">AND</span> CourseID='CS410';
+  <span class="kw">INSERT INTO</span> ENROLLED_IN <span class="kw">VALUES</span> ('S1009','CS452',<span class="kw">NULL</span>);
+<span class="kw">COMMIT</span>;</div><div class="ansbox tall"></div>
+</div>
+
+<h3 class="sec">4.5 &middot; Choose the instrument, name the price <span class="pts">4 points &middot; 2 pts each</span></h3>
+<div class="q">
+  <p class="stem"><span class="qn">4.5.1</span> A monthly reconciliation reads every row of <code>ENROLLED_IN</code> for a department and writes one summary row per course. It must not see a department that is half-updated, and it takes four minutes. Which instrument, and what does it cost?<span class="ptag">2 pts</span></p>
+<div class="ans l3"></div>
+</div>
+<div class="q">
+  <p class="stem"><span class="qn">4.5.2</span> A student must never appear twice in the same course. Two concurrent registrations each check <code>ENROLLED_IN</code>, each see nothing, and each insert. Which instrument, and what does it cost?<span class="ptag">2 pts</span></p>
+<div class="ans l3"></div>
+</div>
+
+<h3 class="sec">4.6 &middot; Deadlock <span class="pts">2 points</span></h3>
+<div class="q">
+  <p class="stem">A nightly job updates a few thousand course counters from an input file, in whatever order the file happens to list them. When two copies overlap it deadlocks against itself. Give two independent changes that would reduce or eliminate the deadlocks, and say which you would make first.<span class="ptag">2 pts</span></p>
+<div class="ans l3"></div>
+</div>
+
+<h2 class="part new" id="p5">Part 5 &middot; B+trees for data and indexing <span class="pts">28 points</span></h2>
+<p>Questions 5.1 to 5.4 use this index. <code>STUDENT</code> holds twelve rows
+in a heap file of four pages, three rows to a page, in insertion order. There is
+a secondary B+tree index on <code>STUDENT(Credits)</code>:</p>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 262" role="img"
+     aria-labelledby="t-p2tree d-p2tree"
+     font-family="system-ui,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif">
+<title id="t-p2tree">A two-level B+tree over twelve Credits values</title>
+<desc id="d-p2tree">A root node holding the three separator keys 12, 24, 45, with four pointers down to four leaf nodes. The leaves hold, left to right: 3, 6, 9; then 12, 15, 18; then 24, 30, 36; then 45, 60, 90. Horizontal arrows chain each leaf to the next, so the leaf level reads as one ascending sequence. Each leaf entry also carries a pointer to its row in STUDENT.</desc>
+<defs><marker id="ah-p2tree" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6"
+  markerHeight="6" orient="auto-start-reverse">
+  <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A2708"/></marker></defs>
+<style>
+ .nd{fill:#F1F5FC;stroke:#0033A0;stroke-width:2.2}
+ .lf{fill:#fff;stroke:#0033A0;stroke-width:2}
+ .div{stroke:#0033A0;stroke-width:1.1}
+ .ed{stroke:#8A93A3;stroke-width:1.7;fill:none}
+ .ch{stroke:#7A2708;stroke-width:1.7;fill:none}
+ .k{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;
+    font-weight:700;fill:#00246B;text-anchor:middle}
+ .v{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;
+    fill:#00246B;text-anchor:middle}
+ .p{font-size:11px;fill:#8A93A3;text-anchor:middle}
+ .rg{font-size:9.5px;fill:#4A5160;text-anchor:middle}
+ .cap{font-size:11px;font-weight:700;fill:#7A2708;text-anchor:middle}
+ .cap2{font-size:10.5px;fill:#4A5160;text-anchor:middle}
+ .lbl{font-size:10px;fill:#4A5160}
+</style>
+<text class="lbl" x="20" y="20">root &#183; separators only, no data</text>
+<line class="ed" x1="211" y1="60" x2="84" y2="150"/>
+<line class="ed" x1="297" y1="60" x2="236" y2="150"/>
+<line class="ed" x1="383" y1="60" x2="388" y2="150"/>
+<line class="ed" x1="469" y1="60" x2="540" y2="150"/>
+<rect class="nd" x="200" y="26" width="280" height="34" rx="4"/>
+<line class="div" x1="222" y1="26" x2="222" y2="60"/>
+<line class="div" x1="286" y1="26" x2="286" y2="60"/>
+<line class="div" x1="308" y1="26" x2="308" y2="60"/>
+<line class="div" x1="372" y1="26" x2="372" y2="60"/>
+<line class="div" x1="394" y1="26" x2="394" y2="60"/>
+<line class="div" x1="458" y1="26" x2="458" y2="60"/>
+<text class="k" x="254" y="47">12</text>
+<text class="k" x="340" y="47">24</text>
+<text class="k" x="426" y="47">45</text>
+<text class="p" x="211" y="48">&#8226;</text>
+<text class="p" x="297" y="48">&#8226;</text>
+<text class="p" x="383" y="48">&#8226;</text>
+<text class="p" x="469" y="48">&#8226;</text>
+<rect x="65" y="123" width="38" height="15" fill="#ffffff"/>
+<text class="rg" x="84" y="134">&lt; 12</text>
+<rect x="193" y="123" width="86" height="15" fill="#ffffff"/>
+<text class="rg" x="236" y="134">12 &#8804; k &lt; 24</text>
+<rect x="345" y="123" width="86" height="15" fill="#ffffff"/>
+<text class="rg" x="388" y="134">24 &#8804; k &lt; 45</text>
+<rect x="521" y="123" width="38" height="15" fill="#ffffff"/>
+<text class="rg" x="540" y="134">&#8805; 45</text>
+<rect class="lf" x="20" y="150" width="128" height="34" rx="4"/>
+<text class="v" x="84" y="171">3 &#183; 6 &#183; 9</text>
+<rect class="lf" x="172" y="150" width="128" height="34" rx="4"/>
+<text class="v" x="236" y="171">12 &#183; 15 &#183; 18</text>
+<rect class="lf" x="324" y="150" width="128" height="34" rx="4"/>
+<text class="v" x="388" y="171">24 &#183; 30 &#183; 36</text>
+<rect class="lf" x="476" y="150" width="128" height="34" rx="4"/>
+<text class="v" x="540" y="171">45 &#183; 60 &#183; 90</text>
+<line class="ch" x1="148" y1="167" x2="170" y2="167" marker-end="url(#ah-p2tree)"/>
+<line class="ch" x1="300" y1="167" x2="322" y2="167" marker-end="url(#ah-p2tree)"/>
+<line class="ch" x1="452" y1="167" x2="474" y2="167" marker-end="url(#ah-p2tree)"/>
+<text class="cap"  x="320" y="210">leaf level: all twelve keys, ascending, chained left to right</text>
+<text class="cap2" x="320" y="228">each entry also carries a pointer to its row in STUDENT</text>
+<text class="cap2" x="320" y="246">index on STUDENT(Credits) &#183; the table is a heap of 4 pages, 3 rows each</text>
+</svg>
+  <figcaption>A two-level B+tree on <code>STUDENT(Credits)</code>. The root is
+  the only internal level in a tree this small.</figcaption>
+</figure>
+
+<h3 class="sec">5.1 &middot; Separators and keys <span class="pts">6 points</span></h3>
+<div class="q">
+  <p class="stem">The value 12 appears twice in the figure &mdash; once in the root and once in a leaf. Explain why, and say what would happen to the tree if the student with 12 credits were deleted.<span class="ptag">6 pts</span></p>
+<div class="ans l4"></div>
+</div>
+
+<h3 class="sec">5.2 &middot; Why a B+tree <span class="pts">4 points</span></h3>
+<div class="q">
+  <p class="stem">Why do database systems use B+trees rather than B-trees? Give two distinct reasons.<span class="ptag">4 pts</span></p>
+<div class="ans l4"></div>
+</div>
+
+<h3 class="sec">5.3 &middot; Fan-out and height <span class="pts">4 points</span></h3>
+<div class="q">
+  <p class="stem">A node is one disk page and holds about 150 separator keys. Roughly how many levels does a B+tree need to index ten million rows, and how many page reads does one key lookup cost in practice?<span class="ptag">4 pts</span></p>
+<div class="ans l3"></div>
+</div>
+
+<h3 class="sec">5.4 &middot; Trace a range scan <span class="pts">8 points</span></h3>
+<div class="q">
+  <p class="stem">Trace <code>SELECT Name FROM STUDENT WHERE Credits BETWEEN 12 AND 30</code> against the index above. Give the three motions, the keys returned and the pages read. Then compare with a full table scan and say which you would rather the optimizer chose here.<span class="ptag">8 pts</span></p>
+<div class="ansbox tall"></div>
+</div>
+
+<h3 class="sec">5.5 &middot; Choosing indexes <span class="pts">6 points</span></h3>
+<div class="q">
+  <p class="stem">The veterinary clinic from Part 2 runs this workload against <code>VISIT</code>. Which indexes would you create, and which single column here is the worst candidate for an ordinary B+tree index?<span class="ptag">6 pts</span></p>
+
+<div class="code"><span class="cm">-- W1, every time a pet record is opened</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> VISIT <span class="kw">WHERE</span> pet_id = ?;
+
+<span class="cm">-- W2, the front-desk board, refreshed constantly</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> VISIT <span class="kw">WHERE</span> status = 'open';
+
+<span class="cm">-- W3, each vet's day sheet</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> VISIT
+ <span class="kw">WHERE</span> vet_id = ? <span class="kw">AND</span> visit_at &gt;= ? <span class="kw">AND</span> visit_at &lt; ?;</div><div class="ansbox tall"></div>
+</div>
+
+<footer class="sheet" style="margin-top:34px;padding-top:12px;
+  border-top:1px solid var(--line);color:var(--muted);font-size:.84rem">Practice Exam 2 &middot; CS 410/510 Databases &middot; Fall 2026 &middot; Dr. Steve Cutchin &middot; Boise State University. The answer key is posted as a separate document.</footer>
+
+</div>
+</body>
+</html>
