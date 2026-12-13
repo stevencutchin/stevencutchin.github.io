@@ -69,6 +69,9 @@ td.fk{color:var(--brown);font-weight:700;font-family:var(--mono);font-size:.85re
   text-decoration:underline;text-underline-offset:3px}
 .sbtn:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
 tr.on td{background:var(--tint)}
+.verdict.warn{background:var(--warm);border-color:#E0B9A8;
+  border-left:5px solid var(--brown)}
+.verdict.warn h3{color:var(--brown)}
 tr.on td.k{background:#D8E4F8}
 td.mark{width:2.1em;text-align:center;color:var(--brown);font-weight:700}
 #say{margin:8px 0 0;font-size:.9rem;color:var(--brown);font-weight:600;min-height:1.4em}
@@ -150,8 +153,8 @@ explanation, then the rows.</p>
      font-family="system-ui,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif">
   <title id="erT">The Earns relationship between Student and Degree</title>
   <desc id="erD">The entity Student, with its key attribute id, is joined by a
-  single thin line labelled 1 to the relationship diamond Earns. Earns is
-  joined by a heavy line labelled n to the entity Degree, which also has a key
+  single thin line labeled 1 to the relationship diamond Earns. Earns is
+  joined by a heavy line labeled n to the entity Degree, which also has a key
   attribute id. The heavy line marks total participation of Degree in
   Earns.</desc>
   <style>
@@ -355,7 +358,7 @@ degrees are theirs.</p>
   <table>
     <thead><tr><th scope="col" class="mono">id</th><th scope="col">name</th>
       <th scope="col" class="mono">gpa</th><th scope="col" class="mono">student_id</th></tr></thead>
-    <tbody><tr><td class="k">D06</td><td>MS Physics</td><td class="mono">3.50</td>
+    <tbody><tr><td class="k">D08</td><td>MS Physics</td><td class="mono">3.50</td>
       <td class="fk" style="color:var(--bad)">NULL</td></tr></tbody>
   </table>
   <p style="margin-top:9px">Rejected by the heavy line. Total participation is
@@ -378,6 +381,41 @@ degrees are theirs.</p>
   <p style="margin-bottom:0">A student with three degrees, as Maya has. Nothing
   in the model limits it, because the only <em>1</em> in sight is on the
   Student side, and it governs degrees, not students.</p>
+</div>
+
+<h3>One more that falls out of it</h3>
+<div class="verdict warn">
+  <h3>A row the diagram allows, and the registrar probably would not</h3>
+  <table>
+    <thead><tr><th scope="col" class="mono">id</th><th scope="col">name</th>
+      <th scope="col" class="mono">gpa</th><th scope="col" class="mono">student_id</th></tr></thead>
+    <tbody><tr><td class="k">D07</td><td>BS Computer Science</td><td class="mono">3.60</td>
+      <td class="fk">S01</td></tr></tbody>
+  </table>
+  <p style="margin-top:9px">Maya already holds D01, a BS in Computer Science.
+  This row gives her a <strong>second one</strong> &mdash; same student, same
+  degree name. Nothing in the diagram objects, because the cardinality governs
+  <code>student_id</code> and <code>name</code> is free. If two
+  <em>different</em> students may share a degree name, then so may one student,
+  twice. It is the same freedom.</p>
+  <p>Two things follow, and both outlast this one row.</p>
+  <ul>
+    <li><strong>The ER notation cannot say &ldquo;a student may not earn the
+    same degree twice.&rdquo;</strong> Cardinality cannot express it;
+    participation cannot express it. There is no mark on the diagram that
+    carries that rule. If you want it, it lives in the DDL &mdash;
+    <code>UNIQUE (student_id, name)</code> &mdash; and nowhere else.</li>
+    <li><strong>Before you add it, decide whether it is even true.</strong> A
+    student might legitimately earn a BS in Computer Science at two different
+    institutions. If <code>DEGREE</code> ever grows an <code>institution</code>
+    attribute, the rule you actually want becomes
+    <code>UNIQUE (student_id, name, institution)</code> &mdash; so the
+    constraint depends on a modeling decision you have not made yet.</li>
+  </ul>
+  <p style="margin-bottom:0">That is the honest summary of a 1:N relationship:
+  it pins down the link column and leaves the rest of the row alone. Whatever
+  the diagram does not say gets settled in the schema &mdash; on purpose if you
+  noticed, and by accident if you did not.</p>
 </div>
 
 <h2>If the label were different</h2>
