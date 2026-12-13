@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the 1:N &ldquo;Earns&rdquo; relationship works &middot; CS 410/510</title>
+<style>
+:root{
+  --blue:#0033A0; --blue-ink:#00246B; --brown:#7A2708;
+  --ink:#14181F; --muted:#4A5160; --line:#C9D2E0;
+  --bg:#ffffff; --surface:#F4F6FB; --tint:#EAF0FB; --warm:#FBF0EC;
+  --good:#1E5B2A; --good-bg:#F2F7F2; --good-line:#B9D3BC;
+  --bad:#A32020; --bad-bg:#FCECEC; --bad-line:#E3A5A5;
+  --serif:"Charter","Bitstream Charter","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--surface);color:var(--ink);font-family:var(--sans);
+  font-size:16.5px;line-height:1.58}
+.skip{position:absolute;left:-999px;top:auto}
+.skip:focus{left:12px;top:12px;z-index:30;background:#fff;color:var(--blue-ink);
+  padding:8px 14px;border:2px solid var(--blue);border-radius:6px}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 56px;background:var(--bg)}
+header.sheet{border-top:6px solid var(--blue);padding:16px 0 10px}
+header.sheet .course{font-weight:700;color:var(--blue-ink);font-size:.95rem}
+header.sheet h1{font-family:var(--serif);font-size:2.05rem;line-height:1.14;
+  margin:7px 0 10px;color:var(--ink)}
+.unit-tag{display:inline-block;font-size:.76rem;font-weight:700;color:var(--blue-ink);
+  background:var(--tint);border:1px solid var(--blue);border-radius:5px;
+  padding:1px 8px;margin-right:7px}
+/* the one-sentence answer, before anything else */
+.topline{font-family:var(--serif);font-size:1.3rem;line-height:1.45;color:var(--blue-ink);
+  border-left:5px solid var(--blue);background:var(--tint);border-radius:0 9px 9px 0;
+  padding:15px 20px;margin:4px 0 22px}
+.topline b{color:var(--brown)}
+p{margin:0 0 11px;max-width:72ch}
+h2{font-family:var(--serif);font-size:1.32rem;color:var(--blue-ink);
+  margin:34px 0 8px;padding-top:11px;border-top:2px solid var(--blue)}
+h3{font-family:var(--sans);font-size:1.02rem;color:var(--ink);margin:22px 0 6px}
+ul,ol{margin:0 0 11px;padding-left:1.3rem;max-width:72ch}
+li{margin:6px 0}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface);
+  border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.lead{color:var(--muted)}
+figure{margin:16px 0 10px;border:1px solid var(--line);border-radius:10px;
+  background:#fff;padding:14px 16px 10px}
+figure svg{display:block;width:100%;height:auto;max-width:720px;margin:0 auto}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:10px;text-align:center}
+.note{background:var(--surface);border:1px solid var(--line);
+  border-left:5px solid var(--blue);border-radius:9px;padding:12px 16px;margin:16px 0}
+.note h3{margin:0 0 5px;font-size:.98rem;color:var(--blue-ink)}
+.note p:last-child{margin-bottom:0}
+.note.key{border-left-color:var(--brown);background:var(--warm)}
+.note.key h3{color:var(--brown)}
+table{border-collapse:collapse;width:100%;font-size:.89rem;margin:10px 0 6px}
+table caption{text-align:left;color:var(--muted);font-size:.84rem;padding-bottom:7px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+thead th{background:var(--blue);color:#fff;font-weight:600}
+td.mono,th.mono{font-family:var(--mono);font-size:.85rem}
+td.k{background:var(--tint);font-weight:700;color:var(--blue-ink);
+  font-family:var(--mono);font-size:.85rem}
+td.fk{color:var(--brown);font-weight:700;font-family:var(--mono);font-size:.85rem}
+.pair{display:grid;grid-template-columns:1fr 1.25fr;gap:20px;align-items:start}
+/* highlight demonstrator */
+.sbtn{font:inherit;font-size:.85rem;font-family:var(--mono);background:none;
+  border:0;padding:0;color:var(--blue-ink);font-weight:700;cursor:pointer;
+  text-decoration:underline;text-underline-offset:3px}
+.sbtn:focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+tr.on td{background:var(--tint)}
+tr.on td.k{background:#D8E4F8}
+td.mark{width:2.1em;text-align:center;color:var(--brown);font-weight:700}
+#say{margin:8px 0 0;font-size:.9rem;color:var(--brown);font-weight:600;min-height:1.4em}
+.hint{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* legal / illegal */
+.verdict{border-radius:9px;padding:12px 16px;margin:14px 0;border:1px solid}
+.verdict.ok{background:var(--good-bg);border-color:var(--good-line);
+  border-left:5px solid var(--good)}
+.verdict.no{background:var(--bad-bg);border-color:var(--bad-line);
+  border-left:5px solid var(--bad)}
+.verdict h3{margin:0 0 5px;font-size:.98rem}
+.verdict.ok h3{color:var(--good)}
+.verdict.no h3{color:var(--bad)}
+.verdict p:last-child{margin-bottom:0}
+.verdict table{margin-bottom:0;background:#fff}
+.rel{font-family:var(--mono);font-size:.86rem;line-height:1.75;background:var(--surface);
+  border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;
+  padding:11px 14px;margin:10px 0;white-space:pre-wrap;overflow-x:auto}
+.rel .k2{color:var(--brown);font-weight:700}
+.rel .r{color:var(--blue-ink);font-weight:700}
+footer.sheet{margin-top:36px;padding-top:12px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:.84rem}
+@media (max-width:720px){
+  body{font-size:15.5px}
+  .pair{grid-template-columns:1fr}
+  .topline{font-size:1.15rem}
+}
+@media (prefers-contrast:more){
+  :root{--muted:#242830;--line:#3d4450}
+  .note,table th,table td,figure,.verdict{border-color:#000}
+}
+@page{size:portrait;margin:16mm 15mm}
+@media print{
+  body{background:#fff;font-size:10.5pt}
+  .skip{display:none}
+  /* the names live inside buttons; on paper they must read as plain text,
+     not vanish with the control */
+  .sbtn{display:inline;text-decoration:none;color:var(--ink);font-weight:400;
+    font-family:var(--sans);font-size:1em;cursor:auto}
+  .pair{break-inside:avoid;grid-template-columns:0.8fr 1.5fr}
+  /* the marker column only means anything when you can click */
+  .mark{display:none}
+  .wrap{max-width:none;padding:0}
+  .hint,#say{display:none}
+  h2{break-after:avoid}
+  figure,table,.note,.verdict,.rel{break-inside:avoid}
+  /* the lists here are all short; splitting one strands a single bullet */
+  main ul{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the explanation</a>
+<div class="wrap">
+
+<header class="sheet">
+  <span class="unit-tag">Unit 1 &middot; ER</span>
+  <span class="course">CS 410/510 Databases &middot; Fall 2026 &middot; Boise State University</span>
+  <h1>Reading a 1:N relationship</h1>
+</header>
+
+<p class="topline">One student can earn <b>many</b> degrees.<br>
+Each degree is earned by <b>exactly one</b> student.</p>
+
+<p>That is the whole of what <em>1:N</em> says, and it is the relationship in
+Part&nbsp;1 of the practice exam. The part that catches people out is which
+side each number is really about &mdash; so read the diagram, then the
+explanation, then the rows.</p>
+
+<main id="main">
+
+<!-- ================= THE DIAGRAM ================= -->
+<h2>The diagram</h2>
+
+<figure>
+<svg viewBox="0 0 720 232" role="img" aria-labelledby="erT erD"
+     font-family="system-ui,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif">
+  <title id="erT">The Earns relationship between Student and Degree</title>
+  <desc id="erD">The entity Student, with its key attribute id, is joined by a
+  single thin line labelled 1 to the relationship diamond Earns. Earns is
+  joined by a heavy line labelled n to the entity Degree, which also has a key
+  attribute id. The heavy line marks total participation of Degree in
+  Earns.</desc>
+  <style>
+   .ent{fill:#fff;stroke:#0033A0;stroke-width:2.4}
+   .att{fill:#fff;stroke:#00246B;stroke-width:1.6}
+   .rl{fill:#fff;stroke:#0033A0;stroke-width:2.4}
+   .ln{stroke:#00246B;stroke-width:1.8;fill:none}
+   .lnT{stroke:#00246B;stroke-width:6.5;fill:none}
+   .ul{stroke:#14181F;stroke-width:1.3}
+   .tE{font-size:17px;font-weight:600;fill:#14181F;text-anchor:middle}
+   .tR{font-size:16px;font-weight:600;fill:#00246B;text-anchor:middle}
+   .tA{font-size:14px;fill:#14181F;text-anchor:middle}
+   .tC{font-size:17px;font-weight:700;fill:#7A2708;text-anchor:middle}
+   .tN{font-size:12px;fill:#7A2708;text-anchor:middle;font-style:italic}
+  </style>
+
+  <line class="ln" x1="112" y1="66" x2="168" y2="100"/>
+  <ellipse class="att" cx="104" cy="48" rx="34" ry="21"/>
+  <text class="tA" x="104" y="53">id</text>
+  <line class="ul" x1="96" y1="56" x2="112" y2="56"/>
+  <rect class="ent" x="120" y="100" width="132" height="58" rx="2"/>
+  <text class="tE" x="186" y="135">Student</text>
+
+  <line class="ln" x1="252" y1="129" x2="298" y2="129"/>
+  <text class="tC" x="275" y="119">1</text>
+  <path class="rl" d="M 298 129 L 362 93 L 426 129 L 362 165 Z"/>
+  <text class="tR" x="362" y="135">Earns</text>
+
+  <line class="lnT" x1="426" y1="129" x2="490" y2="129"/>
+  <text class="tC" x="458" y="115">n</text>
+
+  <line class="ln" x1="616" y1="66" x2="572" y2="100"/>
+  <ellipse class="att" cx="624" cy="48" rx="34" ry="21"/>
+  <text class="tA" x="624" y="53">id</text>
+  <line class="ul" x1="616" y1="56" x2="632" y2="56"/>
+  <rect class="ent" x="490" y="100" width="132" height="58" rx="2"/>
+  <text class="tE" x="556" y="135">Degree</text>
+
+  <text class="tN" x="458" y="196">heavy line =</text>
+  <text class="tN" x="458" y="212">total participation</text>
+  <line class="ln" x1="458" y1="140" x2="458" y2="180" stroke-dasharray="3 3"
+        stroke="#7A2708" stroke-width="1.2"/>
+</svg>
+<figcaption>The top half of the Part&nbsp;1 model. Other attributes are left
+off here so the relationship itself is easy to see.</figcaption>
+</figure>
+
+<!-- ================= THE EXPLANATION ================= -->
+<h2>What the marks mean</h2>
+
+<h3>The number next to an entity counts <em>that</em> entity</h3>
+<p>Each label says how many of the entity it sits beside can take part with a
+<strong>single</strong> instance of the entity on the other side.</p>
+<ul>
+  <li>The <strong style="color:var(--brown)">n</strong> sits beside
+  <strong>Degree</strong>. So for one student there may be <em>many</em>
+  degrees.</li>
+  <li>The <strong style="color:var(--brown)">1</strong> sits beside
+  <strong>Student</strong>. So for one degree there is <em>exactly one</em>
+  student.</li>
+</ul>
+
+<div class="note key">
+  <h3>This is the sentence people get backwards</h3>
+  <p>&ldquo;1:N&rdquo; does <strong>not</strong> mean a student has one degree.
+  The <em>1</em> is a limit on the <em>other</em> side &mdash; it restricts how
+  many students a degree can have, not how many degrees a student can have. If
+  you read a label and it seems to constrain the entity it is written next to,
+  you have read it the wrong way round.</p>
+</div>
+
+<h3>The heavy line is a separate statement</h3>
+<p>Cardinality and participation are two different channels, written with two
+different marks, and they answer two different questions.</p>
+<ul>
+  <li>The <strong>label</strong> (1, n) answers <em>how many?</em></li>
+  <li>The <strong>line weight</strong> answers <em>is zero allowed?</em> A
+  heavy or double line is <strong>total</strong> participation; a single thin
+  line is <strong>partial</strong>.</li>
+</ul>
+<p>Here the line into Degree is heavy, so <strong>every degree must be earned
+by a student</strong> &mdash; there is no such thing as an unattached degree.
+The line into Student is thin, so <strong>a student need not have earned
+any</strong>.</p>
+
+<h3>What it costs you in tables</h3>
+<p>A 1:N relationship needs no table of its own. The foreign key goes on the
+<strong>N side</strong> &mdash; on Degree &mdash; and totality makes it
+<code>NOT NULL</code>:</p>
+<div class="rel"><span class="r">STUDENT</span>(<span class="k2">id</span>, name, ssn, birth_date)
+<span class="r">DEGREE</span>(<span class="k2">id</span>, name, date, gpa, <em>student_id</em>)   <span class="k2">&rarr;</span> STUDENT(id), NOT NULL</div>
+<p>Putting the key the other way round &mdash; a <code>degree_id</code> column
+on <code>STUDENT</code> &mdash; would silently cap every student at one degree,
+which is the opposite of what the diagram says. <strong>One column holds one
+value, so the column belongs on the side that is allowed to repeat.</strong></p>
+
+<h3>The rule is about the ID, and about nothing else in the row</h3>
+<p>This is the part worth slowing down on. A cardinality constrains exactly one
+thing: <strong>the column that carries the link</strong>. Here that is
+<code>DEGREE.student_id</code>, and the diagram has nothing whatever to say
+about any other attribute.</p>
+<ul>
+  <li><strong>&ldquo;Exactly one student&rdquo;</strong> means
+  <code>student_id</code> holds one value on each degree row.</li>
+  <li><strong>&ldquo;Many degrees&rdquo;</strong> means many degree rows may
+  carry the <em>same</em> <code>student_id</code>.</li>
+  <li><strong>Everything else is unconstrained.</strong> Two degrees may share
+  a <code>name</code>, a <code>date</code>, a <code>gpa</code>, or all three at
+  once, and nothing in the model objects.</li>
+</ul>
+
+<div class="note key">
+  <h3>So this is wrong: &ldquo;two students cannot both hold a BS in Computer
+  Science&rdquo;</h3>
+  <p>It sounds like it follows from the <em>1</em>, and it does not. The
+  <em>1</em> governs <code>student_id</code>. Maya&rsquo;s BS and Jin-woo&rsquo;s
+  BS are <strong>two different rows with two different <code>id</code>
+  values</strong> that happen to agree on <code>name</code> &mdash; and degrees
+  are told apart by their key, never by what they are called.</p>
+  <p style="margin-bottom:0">If you are not tracking which column does the
+  linking, you will read a constraint onto an attribute that never had one.</p>
+</div>
+
+<p>Three mistakes come straight out of that, and they are the common ones:</p>
+<ul>
+  <li>Declaring <code>name</code> <code>UNIQUE</code>, because &ldquo;each
+  degree is one thing&rdquo; &mdash; which would stop the university ever
+  awarding a second BS in Computer Science to anybody.</li>
+  <li>Joining on <code>name</code> instead of on the key, which quietly
+  collapses every BS in Computer Science in the database into one.</li>
+  <li>Reading the <em>1</em> as a limit on the entity it is written beside,
+  which is the same error one level up &mdash; and the reason the foreign key
+  ends up on the wrong table.</li>
+</ul>
+<p>When you meet a relationship, find the column that carries the link first,
+then read the cardinality as a statement about that column. Everything else in
+the row is free.</p>
+
+<!-- ================= THE EXAMPLES ================= -->
+<h2>The same thing, in rows</h2>
+<p class="lead">Four students and six degrees. Select a student to see which
+degrees are theirs.</p>
+
+<div class="pair">
+  <div>
+    <table>
+      <caption><strong>STUDENT</strong> &mdash; other attributes elided</caption>
+      <thead><tr><th scope="col" class="mono">id</th><th scope="col">name</th></tr></thead>
+      <tbody id="stu">
+        <tr data-s="S01"><td class="k">S01</td><td><button class="sbtn" type="button" aria-pressed="false">Maya Oyelaran</button></td></tr>
+        <tr data-s="S02"><td class="k">S02</td><td><button class="sbtn" type="button" aria-pressed="false">Tom&aacute;s Reyes</button></td></tr>
+        <tr data-s="S03"><td class="k">S03</td><td><button class="sbtn" type="button" aria-pressed="false">Jin-woo Park</button></td></tr>
+        <tr data-s="S04"><td class="k">S04</td><td><button class="sbtn" type="button" aria-pressed="false">Amara Diallo</button></td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Keyboard: tab to a name and press Enter.</p>
+  </div>
+  <div>
+    <table>
+      <caption><strong>DEGREE</strong> &mdash; <code>student_id</code> is the
+      foreign key</caption>
+      <thead><tr>
+        <th scope="col" class="mono">id</th><th scope="col">name</th>
+        <th scope="col" class="mono">gpa</th>
+        <th scope="col" class="mono">student_id</th>
+        <th scope="col" class="mark"><span class="sr-only">Selected</span></th>
+      </tr></thead>
+      <tbody id="deg">
+        <tr data-s="S01"><td class="k">D01</td><td>BS Computer Science</td><td class="mono">3.71</td><td class="fk">S01</td><td class="mark"></td></tr>
+        <tr data-s="S01"><td class="k">D02</td><td>MS Computer Science</td><td class="mono">3.88</td><td class="fk">S01</td><td class="mark"></td></tr>
+        <tr data-s="S03"><td class="k">D03</td><td>BA History</td><td class="mono">3.62</td><td class="fk">S03</td><td class="mark"></td></tr>
+        <tr data-s="S01"><td class="k">D04</td><td>PhD Computer Science</td><td class="mono">3.95</td><td class="fk">S01</td><td class="mark"></td></tr>
+        <tr data-s="S02"><td class="k">D05</td><td>BS Mathematics</td><td class="mono">3.40</td><td class="fk">S02</td><td class="mark"></td></tr>
+        <tr data-s="S03"><td class="k">D06</td><td>BS Computer Science</td><td class="mono">3.55</td><td class="fk">S03</td><td class="mark"></td></tr>
+      </tbody>
+    </table>
+    <p id="say" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<p>Four facts about the diagram are visible in those six rows:</p>
+<ul>
+  <li><strong>Maya holds three degrees</strong> (D01, D02, D04). That is the
+  <em>n</em>: one student, many degrees.</li>
+  <li><strong>Every <code>student_id</code> names one student, and the column
+  is never empty.</strong> That is the <em>1</em>, and the heavy line.</li>
+  <li><strong>Amara appears in no degree row at all.</strong> That is the thin
+  line on the Student side &mdash; she is enrolled and has not graduated, and
+  the model allows it.</li>
+  <li><strong>D01 and D06 are both &ldquo;BS Computer Science&rdquo;, and they
+  belong to different students.</strong> The cardinality is silent about that,
+  because it governs <code>student_id</code> and nothing else. The two rows are
+  distinct because <code>D01</code> and <code>D06</code> are distinct, not
+  because anything about them differs.</li>
+</ul>
+
+<h3>Two rows the diagram forbids</h3>
+
+<div class="verdict no">
+  <h3>A degree with no student</h3>
+  <table>
+    <thead><tr><th scope="col" class="mono">id</th><th scope="col">name</th>
+      <th scope="col" class="mono">gpa</th><th scope="col" class="mono">student_id</th></tr></thead>
+    <tbody><tr><td class="k">D06</td><td>MS Physics</td><td class="mono">3.50</td>
+      <td class="fk" style="color:var(--bad)">NULL</td></tr></tbody>
+  </table>
+  <p style="margin-top:9px">Rejected by the heavy line. Total participation is
+  what makes <code>student_id</code> <code>NOT NULL</code>, and the engine
+  refuses the insert.</p>
+</div>
+
+<div class="verdict no">
+  <h3>A degree earned jointly by two students</h3>
+  <p>There is nowhere to put the second one. <code>DEGREE</code> has a single
+  <code>student_id</code> column, and a column holds one value. You cannot
+  write this row at all &mdash; which is exactly the point of the
+  <em>1</em>.</p>
+  <p style="margin-bottom:0">To permit it you would have to change the
+  <em>diagram</em> first, to M:N, and then the schema grows a third table.</p>
+</div>
+
+<div class="verdict ok">
+  <h3>And the one that is allowed, though people assume it is not</h3>
+  <p style="margin-bottom:0">A student with three degrees, as Maya has. Nothing
+  in the model limits it, because the only <em>1</em> in sight is on the
+  Student side, and it governs degrees, not students.</p>
+</div>
+
+<h2>If the label were different</h2>
+<p>Same two entities, same two tables &mdash; what moves is where the key sits.</p>
+<table>
+  <caption>The structures are nearly identical; the meanings are not.</caption>
+  <thead><tr>
+    <th scope="col">Cardinality</th><th scope="col">In words</th>
+    <th scope="col">Where the key goes</th>
+  </tr></thead>
+  <tbody>
+    <tr><th scope="row" style="font-weight:600">1:1</th>
+      <td>Each student earns at most one degree, each degree one student.</td>
+      <td><code>student_id</code> on DEGREE, with <code>UNIQUE</code> added.</td></tr>
+    <tr><th scope="row" style="font-weight:600;background:var(--tint);color:var(--blue-ink)">1:N <em>&larr; ours</em></th>
+      <td>One student, many degrees; each degree one student.</td>
+      <td><code>student_id</code> on DEGREE, not unique.</td></tr>
+    <tr><th scope="row" style="font-weight:600">M:N</th>
+      <td>A degree may be earned jointly, and a student may earn several.</td>
+      <td>A third table, <code>EARNS(student_id, degree_id)</code>, keyed on
+      both.</td></tr>
+  </tbody>
+</table>
+<p>1:1 and 1:N differ by one word in the DDL. That is worth sitting with: the
+diagram is where the decision is made, and by the time you are writing tables
+the difference has shrunk to a constraint you either typed or did not.</p>
+
+</main>
+
+<footer class="sheet">
+  CS 410/510 Databases &middot; Fall 2026 &middot; Dr. Steve Cutchin &middot;
+  Boise State University. Companion to Part&nbsp;1 of the in-class practice
+  exam.
+</footer>
+
+</div>
+<script>
+(function () {
+  var stu = document.getElementById('stu');
+  var deg = document.getElementById('deg');
+  var say = document.getElementById('say');
+  if (!stu || !deg || !say) { return; }
+  var names = {};
+  Array.prototype.forEach.call(stu.rows, function (r) {
+    names[r.getAttribute('data-s')] = r.querySelector('.sbtn').textContent;
+  });
+
+  function clear() {
+    Array.prototype.forEach.call(stu.rows, function (r) {
+      r.classList.remove('on');
+      r.querySelector('.sbtn').setAttribute('aria-pressed', 'false');
+    });
+    Array.prototype.forEach.call(deg.rows, function (r) {
+      r.classList.remove('on');
+      r.querySelector('.mark').textContent = '';
+    });
+  }
+
+  function pick(id) {
+    var row = stu.querySelector('tr[data-s="' + id + '"]');
+    var was = row.classList.contains('on');
+    clear();
+    if (was) { say.textContent = ''; return; }
+    row.classList.add('on');
+    row.querySelector('.sbtn').setAttribute('aria-pressed', 'true');
+    var got = [];
+    Array.prototype.forEach.call(deg.rows, function (r) {
+      if (r.getAttribute('data-s') === id) {
+        r.classList.add('on');
+        r.querySelector('.mark').textContent = '←';
+        got.push(r.cells[0].textContent);
+      }
+    });
+    say.textContent = got.length
+      ? names[id] + ' has earned ' + got.length + ' degree'
+        + (got.length === 1 ? '' : 's') + ': ' + got.join(', ') + '.'
+      : names[id] + ' has earned no degrees — which the thin line on the'
+        + ' Student side allows.';
+  }
+
+  Array.prototype.forEach.call(stu.rows, function (r) {
+    r.querySelector('.sbtn').addEventListener('click', function () {
+      pick(r.getAttribute('data-s'));
+    });
+  });
+})();
+</script>
+</body>
+</html>
